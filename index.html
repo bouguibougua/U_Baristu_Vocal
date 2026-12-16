@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#20190f" />
+    <title>U Baristu — La bergerie corse</title>
+    <link rel="icon" href="tasse.svg" />
+    <link rel="stylesheet" href="bergerie.css" />
+  </head>
+  <body>
+    <main id="demonstration">
+      <canvas id="world" aria-label="Bergerie corse en 3D avec distributeur automatique U Baristu"></canvas>
+      <div class="shade"></div>
+      <header>
+        <div class="logo">
+          <svg viewBox="0 0 74 52" aria-hidden="true">
+            <path
+              d="M2 40 14 25l4 4L33 8l13 17 6-7 20 24-16-9-5 2-17-10-10 8-4-1-10 7m7-11-3 6M33 9l-5 15 6-5 4 5m8 1 4 6 2-4 6 5M6 44q13-7 28-4t30 3M17 47q7-4 22-2t13 1"
+            />
+            <path d="M44 15a9 9 0 0 1 17 7M54 1v3m10 1-2 2m7 6-4 1M45 3l2 3" />
+          </svg>
+          <div>
+            <h1>U Baristu</h1>
+            <p id="location">Bergerie corse</p>
+          </div>
+        </div>
+        <nav aria-label="Réglages">
+          <button id="lock" class="round" title="Regard libre (V)" aria-label="Regard libre">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3.3" />
+            </svg>
+          </button>
+          <button id="sound" class="round" title="Couper le son" aria-label="Couper le son">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-4v14l-5-4H3z" />
+              <path class="audible" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+              <path class="muted" d="m16 10 5 5m0-5-5 5" />
+            </svg>
+          </button>
+          <button id="full" class="round" title="Plein écran" aria-label="Plein écran">
+            <svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5" /></svg>
+          </button>
+          <button id="guide" class="round" title="Aide et réglages" aria-label="Aide et réglages">
+            <svg viewBox="0 0 24 24">
+              <path stroke-width="2.1" d="M8 8a4 4 0 1 1 6 3.46Q12 12.6 12 15M12 19h.01" />
+            </svg>
+          </button>
+        </nav>
+      </header>
+      <div id="explore">
+        <div id="pad" aria-label="Joystick"><i></i></div>
+        <div class="hint">
+          <div class="keys"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></div>
+          Se déplacer
+        </div>
+        <div id="target">
+          <div class="signal" id="sensor">Machine en veille</div>
+          <div id="actions">
+            <button id="approach" class="primary">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M3 9h14v4a7 7 0 0 1-14 0ZM17 10h2a3 3 0 0 1 0 6h-3M2 21h17M6 2c-2 2 2 2 0 4m5-4c-2 2 2 2 0 4"
+                />
+              </svg>
+              <span id="approachText">Commander</span><kbd>E</kbd>
+            </button>
+            <button id="trip">
+              <svg viewBox="0 0 24 24">
+                <path d="m3 20 7-14 4 7 2-4 6 11ZM7 13l3 2 3-3" />
+                <circle cx="17.5" cy="4.5" r="2" /></svg
+              ><span id="tripText">Sortir</span>
+            </button>
+          </div>
+          <button id="cancelWalk" hidden>
+            <span id="walkingTo"></span><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+          </button>
+        </div>
+        <div class="hint">
+          <svg viewBox="0 0 24 24">
+            <rect x="5" y="2" width="14" height="20" rx="7" />
+            <path d="M12 6v4" />
+          </svg>
+          <span class="dragHint">Glisser pour regarder</span
+          ><span class="lockHint">Échap pour libérer la souris</span>
+        </div>
+      </div>
+      <div id="reticle" aria-hidden="true"></div>
+      <aside id="info" hidden>
+        <h2 id="itemName"></h2>
+        <p id="itemDetail"></p>
+      </aside>
+      <section id="conversation" aria-label="Commande" hidden>
+        <div class="topline">
+          <span class="signal" id="detected">Présence détectée</span>
+          <button id="leave" aria-label="Reculer" title="Reculer">
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+          </button>
+        </div>
+        <h2 id="reply" aria-live="polite"></h2>
+        <div id="receipt" hidden>
+          <div id="order"></div>
+          <strong id="total"></strong>
+        </div>
+        <div id="choices"></div>
+        <div id="progress" hidden><div></div></div>
+        <div class="talk">
+          <p id="heard"></p>
+          <form id="form">
+            <button
+              type="button"
+              class="round"
+              id="mic"
+              aria-label="Activer le micro"
+              title="Activer le micro"
+            >
+              <svg viewBox="0 0 24 24">
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="stop"
+              class="round"
+              aria-label="Couper le micro"
+              title="Couper le micro"
+              hidden
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m3 3 18 18M9 5a3 3 0 0 1 6 0v6m-6-2v3a3 3 0 0 0 4 2.8M5 10v2a7 7 0 0 0 11.6 5.3M19 10v2q0 .9-.3 1.8M12 19v3m-3 0h6"
+                />
+              </svg>
+            </button>
+            <input
+              id="text"
+              autocomplete="off"
+              placeholder="Écris ta commande…"
+              aria-label="Commande texte"
+            />
+            <button aria-label="Envoyer">
+              <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
+            </button>
+          </form>
+          <div id="soundState">
+            <span id="orb"><i></i><i></i><i></i><i></i><i></i></span><span id="status" role="status"></span>
+          </div>
+          <p id="notice" role="status"></p>
+        </div>
+      </section>
+      <button id="back" class="round" hidden>
+        <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>Reculer
+      </button>
+      <dialog id="help">
+        <div class="topline">
+          <h2>Dans la bergerie</h2>
+          <button id="close" aria-label="Fermer">
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+          </button>
+        </div>
+        <p>
+          Marche avec ZQSD, WASD ou le joystick tactile. Maintiens Maj pour accélérer. Tourne la tête avec les
+          quatre flèches ou en faisant glisser la vue. R redresse le regard.
+        </p>
+        <p>
+          Pour suivre la souris sans cliquer, appuie sur V ou clique sur le décor. Échap libère le curseur.
+          Traverse les arches pour découvrir le pré, la serre et le jardin. Tu peux aussi choisir « Sortir ».
+          Appuie sur E pour rejoindre la machine.
+        </p>
+        <p>
+          En face de la machine, Petru te salue. Touche une boisson sur l’écran du distributeur, écris ta
+          commande ou active le micro pour parler. Essaie « Un café long sans sucre ».
+        </p>
+        <p>
+          Après confirmation, touche le lecteur puis récupère ta tasse. Recule avec S ou Échap. Une commande
+          non payée sera annulée.
+        </p>
+        <small
+          >Présence virtuelle, sans caméra. Paiement et service simulés. Le navigateur peut utiliser un
+          service en ligne pour reconnaître ta voix.</small
+        >
+        <label>Voix du barista<select id="voices"></select></label>
+        <div class="links">
+          <button id="reset">Réinitialiser</button><a href="console.html">Console de démo ↗</a>
+        </div>
+      </dialog>
+      <div id="fallback" hidden>
+        La 3D nécessite WebGL 2. <a href="console.html">Ouvrir la commande en 2D</a>
+      </div>
+    </main>
+    <script src="paroles.js"></script>
+    <script src="engine.js"></script>
+    <script src="ecoute.js"></script>
+    <script src="audio/index.js"></script>
+    <script src="voice.js"></script>
+    <script>
+      // Les textures images locales sont bloquées par WebGL en mode file.
+      if (location.protocol === 'file:') document.write('<script src="assets/local.js"><\/script>');
+    </script>
+    <script src="assets/three.min.js"></script>
+    <script src="distributeur.js"></script>
+    <script src="chevres.js"></script>
+    <script src="vallee.js"></script>
+    <script src="monde.js"></script>
+    <script src="deplacement.js"></script>
+    <script src="interieur.js"></script>
+    <script src="bergerie.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

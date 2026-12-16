@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 355" fill="none">
+  <defs>
+    <linearGradient id="distance">
+      <stop stop-color="#fff"/><stop offset=".23" stop-color="#777"/><stop offset=".4"/>
+      <stop offset=".6"/><stop offset=".77" stop-color="#777"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="coast"><path fill="url(#distance)" d="M0 0h1000v355H0z"/></mask>
+    <pattern id="engraving" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0v5" stroke="#a9b69a" stroke-width="1.5"/>
+    </pattern>
+    <g id="cypress" fill="#192f28" stroke="#79907a" stroke-width=".9">
+      <path d="M0 4v-76m0 65C-10-12-5-23-8-27c5-7 0-19 4-24l1-15 3-17 4 25 3 19-1 6C11-27 6-12 0-7Z"/>
+      <path d="M0-10v-37M0-24l-3-7M1-36l2-8M0-17l4-8"/>
+    </g>
+    <g id="house" stroke="#92a68c" stroke-width="1">
+      <path fill="#294237" d="M0 1h28v26H0zM28 1l8-10 9 10v26H28z"/>
+      <path fill="url(#engraving)" d="M-2 1l9-10h29L28 1z"/>
+      <path d="M5 6v5m6-5v5m11-5v5M5 16v5m6-5v5m11-5v5m13-9v5m0 12v-8" stroke-width="2.8"/>
+    </g>
+    <path id="hills" d="M0 176l15 5 9-4 26 19 14 2 13 13 12 4 19 15 14 9 37 10 16 13 13-1 12 6 8-2 14 7 11 2 14 13 65 21 24-12 85 10h178l37-13 30 1 32-19 34-7 19-21 26-9 24-22 8 2 8-3 19-19 10-1 23-22 15-6 10-13 6 1 15-12 21 2 12 10 29-19 10-2 23-17 16-5 8-10v252H0z"/>
+  </defs>
+  <g mask="url(#coast)">
+    <g stroke="#c7cbae" stroke-width="1" opacity=".52">
+      <circle cx="112" cy="177" r="44" stroke="#eaae74" fill="#eaae74" fill-opacity=".09"/>
+      <path d="M65 177h94m-91 8h88m-85 7h84m-80 8h75m-65 7h60m-53 7h43" stroke="#eaae74"/>
+      <path d="M50 145h14m-30 6h39m68 12h45m-26 6h39M40 118q6-1 11 5 3-6 10-7m8-18q4-1 8 3 4-6 10-5m797 12q9 0 12 6 5-7 12-6m-35-20q6 0 9 4 4-5 9-4m-47 41q5 0 9 4 3-6 10-6"/>
+    </g>
+    <g stroke="#829983" stroke-linejoin="round" opacity=".68">
+      <path fill="#2b483c" d="M0 220l63-14 40 14 61-37 17 10 12-8 15 4 28 26 14-7 54 28 66 40 258-8 83-42 6-11 20 9 8-5 26-2 37-30 31 16 52-30 119-39v202H0z"/>
+      <use href="#hills" fill="#264336"/>
+      <use href="#hills" fill="url(#engraving)" opacity=".6"/>
+      <path d="m0 187 35 28 42 21 8 8 28 9 21 10m-64-39 33 23 32 9m-89-17 29 18 42 13m67-65-21 20-30 8m28-27-16 13-13 7m635 30 23-19 41-24 14-14 11-2 31-25 17-5m-6 13-20 11-30 23-43 25-35 33m114-58 52-44 27-16 22-18m-14-2-29 17-17 5m-69 83 63-35m-75 50 25-17"/>
+      <path fill="#233e33" d="m0 204 35 24 6 9 25 19 20 5 30 19 30 6 23 13 73 9 7 6h424l53-6 25-11 33-3 80-31 86-19 50-37v148H0Z"/>
+      <g transform="translate(890 227)">
+        <use href="#house" x="-29" y="46"/>
+        <use href="#house" x="48" y="9"/>
+        <use href="#house" x="72" y="25"/>
+        <path fill="#203d32" d="M12-11h16v56H12zM10-11h20l-10-22zM10 6h20m-20 5h20m-20 17h20"/>
+        <path d="M17 2v-6a3 3 0 0 1 6 0v6zM20-32v-8m-3 3h6m-14 53 24 12v20H-15V28zM5 46v-6a4 4 0 0 1 8 0v6" fill="#264336"/>
+        <circle cx="9" cy="29" r="3"/>
+        <use href="#house" x="30" y="26"/>
+        <use href="#house" x="14" y="44"/>
+        <use href="#house" x="-63" y="56"/>
+      </g>
+      <path fill="#1c352c" d="M0 259q45 8 84 30l64 28 109 23 69 15h300l75-8 98-30 59-15 36-2 46-22 60-13v90H0z"/>
+      <path d="M790 340q56-30 105-31l105-34m0 17-94 24-56 17m109-4-82 23M0 307q41 0 89 19l43 13 64 16m-72-9L0 316m0 11 87 28"/>
+    </g>
+    <use href="#cypress" transform="translate(26 293) scale(1.38)"/>
+    <use href="#cypress" transform="translate(54 304) scale(.96)"/>
+    <use href="#cypress" transform="translate(72 307) scale(.64)"/>
+    <use href="#cypress" transform="translate(977 290) scale(1.21)"/>
+    <use href="#cypress" transform="translate(953 302) scale(.76)"/>
+    <use href="#cypress" transform="translate(849 329) scale(.71)"/>
+  </g>
+</svg>

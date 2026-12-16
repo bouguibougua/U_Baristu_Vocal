@@ -1,0 +1,54 @@
+/* Adaptation du vocabulaire et des transcriptions Web Speech au dialogue. */
+(function (root) {
+  const paroles = typeof module !== 'undefined' ? require('./paroles.js') : root.BaristuParoles;
+
+  function configurePhrases(recognition, Phrase, mode, pending) {
+    if (!Phrase || !('phrases' in recognition)) return false;
+    try {
+      recognition.phrases = paroles.hints(mode, pending).map((text, index) => new Phrase(text, index < 4 ? 4 : 2));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function selectTranscript(result, machine) {
+    const alternatives = Array.from(result || []).filter(entry => entry.transcript?.trim());
+    if (!alternatives.length) return '';
+    const first = alternatives[0];
+    const primary = first.transcript.trim();
+    const mode = machine.mode;
+    if (machine.pending || ['confirmation', 'modifier', 'paiement', 'preparation', 'remerciement', 'assistance'].includes(mode)) return primary;
+    if (machine.acceptsTranscript(primary)) return primary;
+
+    // Un mot mal entendu peut avoir plusieurs lectures. Ne pas remplacer un
+    // refus, une négation ou une demande sensible par une autre commande.
+    const speech = paroles.parse(primary, mode);
+    if (/\b(?:non|nan|pas|sans|ni|annul\w*|allerg\w*|intoler\w*|payer|carte)\b/.test(speech.text)) return primary;
+
+    const nearby = new Map();
+    for (const candidate of alternatives.slice(1)) {
+      if (first.confidence > 0 && candidate.confidence > 0 && first.confidence - candidate.confidence > .24) continue;
+      const transcript = candidate.transcript.trim();
+      const parsed = paroles.parse(transcript, mode);
+      if (parsed.yes || parsed.no || parsed.cancel || parsed.change || parsed.allergy || parsed.repeat || parsed.families.length > 1) continue;
+
+      let relevant = false;
+      if (mode === 'lait') relevant = /\blait\b/.test(speech.text) && parsed.milk !== null;
+      else if (mode === 'sucre' || mode === 'quantite') relevant = /\bsucres?\b/.test(speech.text) && parsed.sugar !== null;
+      else if (['cafe', 'the', 'chocolat'].includes(mode)) {
+        relevant = (!parsed.families.length || parsed.families[0] === mode) && !!paroles.recipe(parsed.text, mode);
+      } else {
+        relevant = parsed.families.length === 1 && (parsed.order || !!paroles.recipe(parsed.text, parsed.families[0]));
+      }
+
+      if (relevant && machine.acceptsTranscript(transcript)) nearby.set(parsed.text, transcript);
+    }
+
+    return nearby.size === 1 ? nearby.values().next().value : primary;
+  }
+
+  const ecoute = { configurePhrases, selectTranscript };
+  if (typeof module !== 'undefined') module.exports = ecoute;
+  else root.BaristuEcoute = ecoute;
+})(typeof window !== 'undefined' ? window : globalThis);
