@@ -7,6 +7,17 @@
     constructor(notice) {
       this.notice = notice;
       this.player = new Audio();
+      this.recent = [];
+    }
+
+    // Le navigateur peut livrer le texte d’un écho après la fin du MP3.
+    audibleLines() {
+      this.recent = this.recent.filter(clip => clip.until > performance.now());
+      return this.recent.map(clip => clip.text);
+    }
+
+    duck(quiet) {
+      this.player.volume = quiet ? 0.2 : 1;
     }
 
     play(text, done, parts) {
@@ -22,12 +33,14 @@
           return done();
         }
 
-        let timer;
+        let timer, audible;
         const release = () => {
           clearTimeout(timer);
+          if (audible) audible.until = performance.now() + 1000;
           player.onended = player.onerror = player.onplaying = null;
           this.cancel = null;
           player.pause();
+          this.duck(false);
         };
         const failed = (error) => {
           // Un rejet de play() peut arriver après un départ ou un changement de piste.
@@ -54,6 +67,11 @@
         timer = setTimeout(failed, 5000);
         player.onplaying = () => {
           clearTimeout(timer);
+          if (!audible && lines[index] !== 'Signal d’écoute') {
+            this.audibleLines();
+            audible = { text: lines[index], until: Infinity };
+            this.recent.push(audible);
+          }
           timer = setTimeout(failed, 20000);
         };
         player.src = 'audio/' + clip + '.mp3';

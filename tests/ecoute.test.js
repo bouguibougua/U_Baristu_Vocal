@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Machine } = require('../engine.js');
-const { configurePhrases, selectTranscript } = require('../ecoute.js');
+const { configurePhrases, selectTranscript, isPlayback } = require('../ecoute.js');
 
 function dialogue(...phrases) {
   const events = [];
@@ -9,6 +9,63 @@ function dialogue(...phrases) {
   for (const phrase of phrases) machine.input(phrase);
   return { machine, events };
 }
+
+test('La dernière précision suffit pour passer à la seule réplique de récapitulatif', () => {
+  for (const [steps, last, expected] of [
+    [[], 'Je voudrais un café long avec du lait et deux sucres', 'café long, avec lait, avec deux sucres'],
+    [['un café'], 'long au lait avec deux sucres', 'café long, avec lait, avec deux sucres'],
+    [['un café long'], 'du lait et un sucre', 'café long, avec lait, avec un sucre'],
+    [['un café long'], 'un café long avec deux sucres', 'café long, sans lait, avec deux sucres'],
+    [['un café long avec du lait'], 'non sucré', 'café long, avec lait, sans sucre ajouté'],
+    [['un café sans lait avec un sucre'], 'court', 'café court, sans lait, avec un sucre'],
+    [['un thé vert'], 'plutôt un chocolat noir avec un sucre', 'chocolat noir, avec un sucre'],
+    [['un café court avec du lait et un sucre'], 'finalement un long', 'café long, avec lait, avec un sucre'],
+    [['un café court avec du lait et un sucre'], 'sans lait et deux sucres', 'café court, sans lait, avec deux sucres'],
+    [['deux cafés'], 'oui les deux longs avec deux sucres et du lait', 'café long, avec lait, avec deux sucres et café long, avec lait, avec deux sucres'],
+  ]) {
+    const { machine, events } = dialogue(...steps);
+    events.length = 0;
+    machine.input(last);
+    assert.equal(machine.mode, 'confirmation', last);
+    assert.equal(machine.summary(), expected, last);
+    const replies = events.filter(e => e.kind === 'speech');
+    assert.equal(replies.length, 1, last);
+    assert.ok(replies[0].text.includes(expected));
+    assert.equal(machine.paid, false);
+  }
+});
+
+test('Une commande partielle garde ses options et demande les seules précisions manquantes', () => {
+  const { machine } = dialogue('un café au lait avec deux sucres');
+  assert.equal(machine.mode, 'cafe');
+  machine.input('long');
+  assert.equal(machine.mode, 'confirmation');
+  machine.input('finalement sans lait avec du sucre');
+  assert.equal(machine.mode, 'quantite');
+  machine.input('trois');
+  assert.equal(machine.summary(), 'café long, sans lait, avec trois sucres');
+  machine.input('oui');
+  assert.equal(machine.mode, 'paiement');
+  machine.input('finalement un chocolat blanc sans sucre');
+  assert.equal(machine.mode, 'confirmation');
+  assert.equal(machine.paid, false);
+});
+
+test('Les échos de Petru sont filtrés sans bloquer les réponses brèves du visiteur', () => {
+  const welcome = [require('../engine.js').greeting];
+  assert.equal(isPlayback('Bonjour je te sers', welcome), true);
+  assert.equal(isPlayback('un café', welcome), false);
+  const recap = ['Alors, café long, sans lait, avec deux sucres. C’est bien ça ?'];
+  assert.equal(isPlayback('café long sans lait avec 2 sucres', recap), true);
+  assert.equal(isPlayback('C’est bien ça', recap), true);
+  for (const answer of ['oui', 'je confirme', 'deux sucres', 'sans lait', 'non', 'annule'])
+    assert.equal(isPlayback(answer, recap), false);
+  const payment = ['Le lecteur sans contact est prêt. Dis « je paie » pour simuler le paiement.'];
+  assert.equal(isPlayback('Dis je paie pour simuler le paiement', payment), true);
+  assert.equal(isPlayback('je paie', payment), false);
+  assert.equal(isPlayback('je prends ma tasse', ['Dis « je prends ma tasse » pour la récupérer.']), false);
+  assert.equal(isPlayback('c’est bien ça', []), false);
+});
 
 test('Comprend le mot d’appel et garde les options qui précèdent la recette', () => {
   const { machine } = dialogue("Euh Aò, j’ai besoin d’un café sans lait avec trois sucres s’il te plaît", 'Un allongé');

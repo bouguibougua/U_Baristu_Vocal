@@ -24,9 +24,9 @@ Chrome et le serveur local décrit plus bas.
   fois dehors, le bouton « U Baristu » permet de revenir. Si tu préfères
   marcher, arrête-toi face au distributeur. Un passage latéral ne déclenche
   pas le dialogue. La présence est virtuelle, sans webcam.
-• La machine fonctionne sans écran ni bouton. Deux notes marquent le début
-  de chaque tour de parole. Le témoin vert et le micro en haut de la visite
-  indiquent également l’écoute. La grille diffuse la voix de Petru.
+• La machine fonctionne sans écran ni bouton. Le micro en haut de la visite
+  passe au vert dès que Petru t’écoute, même quand il parle. Deux notes
+  indiquent qu’il attend ta réponse si tu ne l’as pas déjà interrompu.
 • Quitte la conversation avec S, Échap ou « Reculer ». Le micro s’arrête.
   Un départ annule les boissons non payées. Une tasse payée reste disponible.
 • L’aide de la visite propose les sous-titres facultatifs, la réinitialisation
@@ -39,15 +39,17 @@ COMMANDER AU MICRO
        python3 -m http.server 8000 --bind 127.0.0.1
    Sous Windows, remplace python3 par py. Sur un site distant, utilise HTTPS.
 2. Avance face à la machine et arrête-toi un instant. Autorise le micro du
-   navigateur à sa première demande. Après le signal, parle directement.
+   navigateur à sa première demande. Tu peux parler dès que le micro est vert.
    Si tu gardes le silence, Petru t’interpelle au bout de dix secondes. Il
    te relance une seconde fois, puis repasse en veille sans autre réponse.
    Avec le raccourci E ou « S’approcher », Petru te salue immédiatement.
-   Attends le signal avant de répondre. Le micro s’arrête quand Petru parle,
-   pendant la préparation, quand tu t’éloignes et si tu masques l’onglet.
+   Tu peux couper sa réplique en parlant, y compris pendant le salut ou
+   le récapitulatif. Le micro s’arrête si tu t’éloignes ou masques l’onglet.
    L’icône du micro dans la barre de visite coupe ou réactive l’écoute.
-3. Dis « Un café long corsé sans lait avec deux sucres ». Tu peux aussi dire
-   simplement « Un café ». Petru propose alors court, long ou cappuccino.
+3. Dis « Un café long corsé sans lait avec deux sucres » pour passer directement
+   au récapitulatif. Petru ne demande que les précisions manquantes. Si tu dis
+   « Un café », il propose court, long ou cappuccino. Réponds par exemple
+   « Long au lait et sans sucre » pour compléter la commande en une phrase.
    Il accepte une intensité donnée spontanément et conserve le dosage
    habituel si tu ne la précises pas. Selon la recette, tu peux choisir
    le lait et ajouter de zéro à trois sucres.
@@ -68,7 +70,7 @@ Le logigramme et le script de mise en situation sont dans output/pdf/U-Baristu.p
 Ouvre console.html sur le même serveur local. Choisis « Ouvrir la visite en
 binôme ». Présente au visiteur seulement la nouvelle fenêtre 3D, par exemple
 sur un second écran. Il s’approche du distributeur et parle à voix haute.
-Après chaque signal, la personne en régie transcrit ce qu’elle entend dans
+La personne en régie transcrit ce qu’elle entend, même si Petru parle, dans
 la première fenêtre. Le moteur de dialogue reste le même. Ce mode Magicien
 d’Oz n’active pas le micro du visiteur. Ferme la fenêtre 3D pour sortir du mode.
 La console 2D propose aussi des essais de présence, de refus de paiement
@@ -113,8 +115,8 @@ engine.js contient les recettes, les prix fictifs et les répliques.
 app.js gère le micro, le dialogue, la file de lecture et les événements simulés.
 paroles.js contient le vocabulaire français et corse, les variantes de
 transcription et l’interprétation du lait, du sucre et des types de boisson.
-ecoute.js utilise le contexte pour choisir parmi les transcriptions proposées
-par le navigateur et lui signale le vocabulaire utile quand il le permet.
+ecoute.js filtre les échos des extraits de Petru, choisit parmi les transcriptions
+du navigateur et lui signale le vocabulaire utile quand il le permet.
 voice.js lit exclusivement les extraits locaux de Petru et le signal sonore.
 audio/index.js associe chaque réplique ou segment à un fichier MP3. Les commandes
 doubles et les changements d’intensité assemblent plusieurs extraits. En cas
@@ -130,8 +132,10 @@ Lance « node --test » dans le dossier pour vérifier les fichiers audio, les
 40 recettes avec leurs options de lait et sucre, les 1 600 paires, les prix,
 les corrections, le service simulé et les déplacements.
 Les essais dans Chrome utilisent un micro simulé. La reconnaissance réelle
-dépend du matériel, du bruit et des autorisations. Le navigateur peut utiliser
-un pack français local déjà installé ou son propre service en ligne. Dans
+dépend du matériel, du bruit et des autorisations. Si le micro capte la voix
+de Petru malgré le filtre, baisse le volume ou utilise des écouteurs.
+Le navigateur peut utiliser un pack français local déjà installé ou son
+propre service en ligne. Dans
 ce dernier cas, il peut transmettre l’audio à ce service. Le site n’enregistre
 pas le son du visiteur. La console conserve le dialogue en mémoire jusqu’à
 la réinitialisation ou au rechargement.

@@ -314,10 +314,11 @@ small {
 #notice:not(:empty) {
   font-size: 15px;
 }
-#stop { color: #ceebb0; }
+#stop { color: var(--cream); }
 #mic { color: #ffc499; }
 .near #lock { display: none; }
-[data-audio="listening"] #stop {
+[data-listening="true"] #stop {
+  color: #ceebb0;
   background: #244535ed;
   border-color: #b6ed87;
 }

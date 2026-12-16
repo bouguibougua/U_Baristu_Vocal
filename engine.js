@@ -25,15 +25,10 @@
     the: 'Le vert à la népita est frais et mentholé, le noir au myrte plus intense.',
     chocolat: 'Au lait pour la douceur, blanc pour un goût plus sucré, noir pour un cacao plus intense.'
   };
-  const greeting = 'Bonghjornu ! Un café, un thé ou un chocolat chaud ? Parle après le signal.';
+  const greeting = 'Bonghjornu ! Je te sers un café, un thé ou un chocolat chaud ?';
   const recapStart = 'Bon, on récapitule avant que tu changes d’avis.';
   const recapEnd = 'Tu confirmes ou tu veux modifier ?';
   const intensityLines = { doux: 'Intensité douce.', 'équilibré': 'Intensité équilibrée.', 'corsé': 'Intensité corsée.' };
-  const sugarLines = {
-    1: 'Ça marche, je te mets 1 sucre.',
-    2: 'Ça marche, je te mets 2 sucres.',
-    3: 'Ça marche, je te mets 3 sucres.'
-  };
   const noStock = 'È bè, j’ai pas ça en réserve !';
   const maxSugarLine = 'Aò, tu prépares des canistrelli ou quoi ? Trois maximum !';
   const waitPayment = 'Pour simuler le paiement, dis « je paie » ou « annule ».';
@@ -314,6 +309,9 @@
     select(type, speech = parse('', this.mode)) {
       this.pending = null;
       this.chocolateDefault = false;
+      // Le lait est intégré au cappuccino, le choix du café précédent
+      // ne s’applique plus. Une demande explicite reste vérifiée ci-dessous.
+      if (type === 'cappuccino' && takesMilk(this.order.type)) this.order.milk = null;
       this.storeOptions(speech);
       const family = this.order.family;
       if (type === 'cappuccino' && this.order.milk === false) {
@@ -333,7 +331,6 @@
       const teaWithMilk = family === 'the' && (this.order.milk === true || this.requestedMilkAlternative);
       this.order.type = type;
       if (!takesMilk(type)) this.order.milk = null;
-      if (family === 'chocolat') this.say(intros[type]);
       if (takesMilk(type) && this.order.milk === null && this.order.sugar !== null && !this.requestedMilkAlternative && !speech.unclearMilk) {
         this.order.milk = false;
       }
@@ -351,22 +348,11 @@
       if (this.order.sugar !== null) this.confirm();
       else {
         this.chocolateDefault = family === 'chocolat' && !this.requestedSugar;
+        if (this.chocolateDefault) this.say(intros[type]);
         this.go(this.requestedSugar ? 'quantite' : 'sucre');
         if (speech.sugar > maxSugar) this.say(maxSugarLine);
         this.ask();
       }
-    }
-
-    replaceType(type, speech) {
-      const sugar = this.order.sugar;
-      this.order.milk = this.order.sugar = null;
-      this.requestedSugar = false;
-      this.requestedMilkAlternative = false;
-      if (this.order.family === 'the' && speech.sugar === null && !speech.sugarRequested && !speech.unclearSugar && sugar !== null) {
-        this.order.sugar = sugar;
-      }
-      this.say('Aò, on change de programme !');
-      this.select(type, speech);
     }
 
     afterMilk() {
@@ -536,9 +522,11 @@
         else {
           this.reset();
           this.go('approche');
-          this.say('Encore ? Eh bé, c’est reparti !');
           if (family) this.startFamily(family, speech);
-          else this.ask();
+          else {
+            this.say('Encore ? Eh bé, c’est reparti !');
+            this.ask();
+          }
         }
       } else if (/\b(merci|grazie|au revoir|delicieux|c est bon|a prestu)\b/.test(text)) {
         if (/\b(merci|grazie)\b/.test(text)) this.say('Di nunda ! Reviens quand tu veux.');
@@ -587,7 +575,8 @@
       if (speech.menu) this.ask();
       else if (/\b(je (?:ne )?sais pas|j hesite|peu importe|conseille|recommande)\b/.test(text)) this.suggest(null);
       else if (family) {
-        if (speech.order || text === clean(menus[family].name) || recipe(text, family)) {
+        if (speech.order || text === clean(menus[family].name) || recipe(text, family) ||
+            speech.milk !== null || speech.sugar !== null || speech.sugarRequested) {
           this.startFamily(family, speech);
         } else {
           const label = menus[family].name;
@@ -638,20 +627,11 @@
           return this.ask();
         }
       }
-      if (family && (speech.change || speech.order || recipe(text, family))) {
-        const newType = recipe(text, family);
-        if (family === 'the' && family === this.order.family && newType && newType !== this.order.type) {
-          this.replaceType(newType, speech);
-          return;
-        }
-        this.startFamily(family, speech);
-        return;
-      }
+      if (family && family !== this.order.family) return this.startFamily(family, speech);
       const choice = recipe(text, this.order.family);
-      if (speech.change && choice && choice !== this.order.type) {
-        this.replaceType(choice, speech);
-        return;
-      }
+      if (choice) return this.select(choice, speech);
+      if (family && (speech.change || speech.order) && speech.milk === null && speech.sugar === null)
+        return this.startFamily(family, speech);
       if (/\b(?:boisson|recommence)\b/.test(text)) {
         this.order = { family: null, type: null, milk: null, sugar: null };
         this.go('approche');
@@ -668,16 +648,9 @@
         }
         return;
       }
-      if (speech.milk !== null || speech.sugar !== null || speech.unclearSugar) {
-        if (speech.milk !== null) this.order.milk = speech.milk;
-        if (speech.sugar > maxSugar || speech.unclearSugar) {
-          this.chocolateDefault = false;
-          this.go('quantite');
-          this.inSugar(speech);
-        } else if (validSugar(speech.sugar)) {
-          this.order.sugar = speech.sugar;
-          this.confirm();
-        } else this.confirm();
+      if (this.order.type && (speech.milk !== null || speech.specialMilk || speech.unclearMilk ||
+          speech.sugar !== null || speech.unclearSugar || speech.sugarRequested)) {
+        this.select(this.order.type, speech);
         return;
       }
       if (/\b(?:plus|moins) de sucres?\b/.test(text) || speech.sugarRequested) {
@@ -701,7 +674,7 @@
     chooseMilk(value) {
       this.order.milk = value;
       this.requestedMilkAlternative = false;
-      this.say(value ? 'Un nuage de lait, ça marche !' : 'Nature, comme il faut !');
+      if (this.order.sugar === null) this.say(value ? 'Un nuage de lait, ça marche !' : 'Nature, comme il faut !');
       this.afterMilk();
     }
 
@@ -717,8 +690,9 @@
         this.propose('keep', null, 'Je n’ai que la recette du café long. Tu le gardes ?');
       } else if (speech.unclearMilk) this.ask();
       else if (speech.milk !== null) this.chooseMilk(speech.milk);
-      else if (speech.yes || text === 'lait') this.chooseMilk(true);
-      else if (/^(?:non|nan|noir|nature|pas du tout)(?: merci)?$/.test(text)) this.chooseMilk(false);
+      else if (speech.yes || text === 'lait' || (validSugar(speech.sugar) && /^oui\b/.test(text))) this.chooseMilk(true);
+      else if (/^(?:non|nan|noir|nature|pas du tout)(?: merci)?$/.test(text) ||
+               (validSugar(speech.sugar) && speech.no)) this.chooseMilk(false);
       else if (speech.sugar !== null || speech.sugarRequested || speech.unclearSugar) this.say('Je note pour le sucre. Et le lait ?');
       else this.error();
     }
@@ -726,7 +700,6 @@
     chooseSugar(value) {
       this.order.sugar = value;
       this.requestedSugar = false;
-      if (value > 0) this.say(sugarLines[value]);
       this.confirm();
     }
 
@@ -740,7 +713,7 @@
         this.propose('keep', null, description);
         return;
       }
-      if (family === 'the' && (speech.milk === true || speech.specialMilk)) return this.proposeTeaNature();
+      if (family === 'the' && (speech.milk === true || speech.specialMilk)) return this.select(type, speech);
       if (family === 'the' && speech.milk === false && speech.sugar === null) {
         this.say('Pas de lait prévu pour celui-là.');
         this.ask();
@@ -822,7 +795,7 @@
         this.ask();
         return;
       }
-      if (this.mode === 'identiques' && (speech.yes || speech.no)) {
+      if (this.mode === 'identiques' && (speech.yes || /^(?:non|nan|pas du tout)(?: merci)?$/.test(text))) {
         this.identicalCups = speech.yes;
         this.advanceBasket();
         return;
@@ -850,6 +823,13 @@
         return;
       }
 
+      if (this.mode === 'identiques' && (speech.no || /(?:^oui\b|\bles deux\b|\bidentiques\b)/.test(text))) {
+        this.identicalCups = !speech.no;
+        this.useDraft(this.cart[0]);
+        if (family && family !== this.order.family) return this.startFamily(family, speech);
+        return this.chooseRecipe(speech, this.order.family);
+      }
+
       if (this.cart && this.mode === 'modifier' && this.basketEdit && !this.editingItem) return this.basketChange(speech);
 
       if (this.mode === 'paiement') return this.atPayment(speech, family);
@@ -864,13 +844,15 @@
       if (this.mode === 'confirmation' || this.mode === 'modifier' || this.mode === 'intensite') return this.modify(speech, family);
 
       if (family && family !== this.order.family) {
-        this.say('Eh bé, tu changes d’avis !');
         this.startFamily(family, speech);
         return;
       }
       if (menus[this.mode]) return this.chooseRecipe(speech, this.mode);
       const newType = recipe(text, this.order.family);
-      if (newType && newType !== this.order.type && (speech.change || speech.order && family)) return this.replaceType(newType, speech);
+      // Une recette répétée ou corrigée complète les options déjà connues.
+      if (newType && (validSugar(speech.sugar) ||
+          newType !== this.order.type && (speech.change || family || speech.milk !== null)))
+        return this.select(newType, speech);
       if (this.order.family === 'cafe' && speech.intensity && ['lait', 'sucre', 'quantite'].includes(this.mode)) {
         this.order.intensity = speech.intensity;
         if (speech.sugar === null && speech.milk === null && !speech.sugarRequested) return this.ask();

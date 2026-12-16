@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const { configurePhrases, transcription, serviceAction } = BaristuEcoute;
+  const { configurePhrases, transcription, serviceAction, isPlayback } = BaristuEcoute;
   const machine = new Baristu.Machine(onEvent);
   function notice(message) {
     if (!message) demonstration.classList.remove('audio-error');
@@ -20,7 +20,7 @@
   let view,
     muted = false;
   let active = false, visiting = false, disabled = false;
-  let recognition = null;
+  let recognition = null, micReady = false;
   let speaking = false;
   let previewing = false;
   let speechInProgress = false;
@@ -45,11 +45,12 @@
     $('status').textContent = label;
     $('orb').classList.toggle('active', animated);
     demonstration.dataset.audio = speaking ? 'speaking' : animated ? 'listening' : 'idle';
+    demonstration.dataset.listening = String(canListen() && micReady);
     $('mic').hidden = directed || active || (immersive && !visiting);
     $('stop').hidden = directed || !active || (immersive && !visiting);
     if (directed) window.opener.postMessage({
       from: 'baristu', mode: machine.mode, reply: $('reply').textContent, order: machine.summary(),
-      ready: visiting && demonstration.dataset.audio === 'listening',
+      ready: visiting && canListen() && micReady,
     }, location.origin);
     if (immersive) return;
     $('preview').classList.toggle('playing', speaking);
@@ -109,19 +110,25 @@
     $('retrieveBoth').hidden = $('retrieveBoth').disabled = mode !== 'remerciement' || machine.remaining !== 2;
   }
 
-  // La détection de présence autorise une conversation, jamais une écoute
-  // depuis le pré, un onglet masqué ou pendant la diffusion de Petru.
+  // Le micro et le haut-parleur fonctionnent indépendamment.
   function canListen() {
-    return active && !speaking && !document.hidden && !['preparation', 'assistance'].includes(machine.mode);
+    return active && !document.hidden && machine.mode !== 'assistance';
+  }
+
+  function clearSpeech() {
+    clearTimeout(settleTimer);
+    clearTimeout(watchdog);
+    speechInProgress = false;
+    voice.duck(false);
   }
 
   function stopRecognition() {
     clearTimeout(restartTimer);
-    clearTimeout(settleTimer);
-    clearTimeout(watchdog);
+    clearSpeech();
     clearTimeout(silenceTimer);
     silenceTimer = null;
-    speechInProgress = false;
+    micReady = false;
+    demonstration.dataset.listening = 'false';
     const previous = recognition;
     recognition = null;
     try {
@@ -134,10 +141,10 @@
   function armSilence() {
     clearTimeout(silenceTimer);
     silenceTimer = null;
-    if (!canListen() || speechInProgress || machine.mode === 'veille') return;
+    if (!canListen() || !micReady || speaking || speechInProgress || ['veille', 'preparation'].includes(machine.mode)) return;
     silenceTimer = setTimeout(() => {
       silenceTimer = null;
-      if (!canListen() || speechInProgress) return;
+      if (!canListen() || speaking || speechInProgress) return;
       machine.silence();
       render();
       if (immersive && machine.mode === 'veille') view.leave();
@@ -147,15 +154,15 @@
 
   function resumeRecognition(delay = 240) {
     clearTimeout(restartTimer);
-    if (speaking) return;
     if (!active) {
-      status(disabled ? 'Micro coupé' : 'Micro désactivé');
+      if (!speaking) status(disabled ? 'Micro coupé' : 'Micro désactivé');
       return;
     }
     if (document.hidden) return status('Écoute suspendue');
-    if (!canListen()) return status(machine.mode === 'preparation' ? 'Préparation en cours' : 'Service arrêté');
+    if (!canListen()) return status('Service arrêté');
+    if (micReady) return readyToListen();
+    status(speaking ? 'Petru parle' : 'Activation du micro…', speaking);
     if (recognition) return;
-    status('Activation du micro…');
     restartTimer = setTimeout(startRecognition, delay);
   }
 
@@ -185,11 +192,20 @@
     notice(messages[error] || 'Réactive le micro pour réessayer.');
   }
 
+  function speakingLabel() {
+    if (previewing) return 'Aperçu de la voix';
+    if (!micReady) return 'Petru parle';
+    return directed ? 'Petru parle · régie' : 'Petru parle · micro ouvert';
+  }
+
   function readyToListen() {
+    micReady = true;
     if (useLocal) {
       localReady = true;
       if ($('notice').textContent === 'Activation de l’écoute locale…') notice('');
     }
+    if (speaking) return status(speakingLabel(), true);
+    if (speechInProgress) return status('Parole détectée', true);
     status(useLocal ? 'À ton écoute · hors ligne' : 'À ton écoute', true);
     if (signalPending && !muted) voice.play('Signal d’écoute', () => {});
     signalPending = false;
@@ -209,31 +225,49 @@
     r.maxAlternatives = 5;
     const onDevice = localSpeech && 'processLocally' in r;
     if (onDevice) r.processLocally = true;
-    const biased = allowHints && configurePhrases(r, window.SpeechRecognitionPhrase, machine.mode, machine.pending);
-    let final = '', draft = '';
+    const updateHints = () => allowHints && configurePhrases(r, window.SpeechRecognitionPhrase, machine.mode, machine.pending);
+    let biased = updateHints();
+    let final = '', draft = '', consumed = 0, finalCount = 0;
+    let possibleEcho = false;
+
+    // En écoute continue, les résultats définitifs précédents sont renvoyés
+    // à chaque événement. Ne traiter qu’une fois chaque tour de parole.
+    function finishTurn() {
+      consumed = finalCount;
+      final = draft = '';
+      possibleEcho = false;
+      clearSpeech();
+    }
 
     function commit() {
       if (recognition !== r || !canListen() || !final || draft) return;
-      // Invalider la session avant toute action, même si Petru est en sourdine.
-      stopRecognition();
+      const phrase = final;
+      finishTurn();
       microphoneRetries = 0;
-      submit(final);
-      if (!speaking) resumeRecognition();
+      submit(phrase);
+      if (recognition === r) {
+        biased = updateHints();
+        readyToListen();
+      }
     }
     function unclear() {
       if (recognition !== r || !canListen()) return;
-      stopRecognition();
-      $('heard').textContent = 'Parole inaudible';
-      machine.error();
-      if (!speaking) resumeRecognition();
+      const ignore = speaking || (!draft && !final && (possibleEcho || voice.audibleLines().length));
+      finishTurn();
+      if (!ignore) {
+        $('heard').textContent = 'Parole inaudible';
+        machine.error();
+      }
+      readyToListen();
     }
     function detectSpeech() {
-      if (recognition !== r) return;
+      if (recognition !== r || !canListen()) return;
       clearTimeout(settleTimer);
       clearTimeout(silenceTimer);
       silenceTimer = null;
       speechInProgress = true;
-      status('Parole détectée', true);
+      if (speaking) voice.duck(true);
+      else status('Parole détectée', true);
       // Certains moteurs ne signalent aucune fin après une phrase inaudible.
       clearTimeout(watchdog);
       watchdog = setTimeout(unclear, 12000);
@@ -249,15 +283,37 @@
       if (recognition !== r) return;
       readyToListen();
     };
-    r.onspeechstart = detectSpeech;
+    r.onspeechstart = () => {
+      possibleEcho = speaking;
+      detectSpeech();
+    };
     r.onspeechend = () => {
       if (recognition !== r) return;
+      voice.duck(false);
+      if (possibleEcho && !draft && !final) {
+        clearSpeech();
+        return readyToListen();
+      }
       settle();
     };
     r.onresult = (event) => {
       if (recognition !== r || !canListen()) return;
+      // Certains moteurs redémarrent leur liste à chaque énoncé.
+      if (event.resultIndex === 0 || (event.resultIndex == null && event.results.length <= consumed)) consumed = 0;
+      finalCount = consumed;
+      while (finalCount < event.results.length && event.results[finalCount].isFinal !== false) finalCount++;
+      const lines = voice.audibleLines();
+      while (consumed < finalCount && isPlayback(event.results[consumed][0]?.transcript, lines)) consumed++;
+      const parts = Array.prototype.slice.call(event.results, consumed);
+      ({ final, draft } = transcription(parts, machine));
+      if (!final && (!draft || isPlayback(draft, lines))) {
+        clearSpeech();
+        return readyToListen();
+      }
+      // Le bruit seul atténue la voix. Les premiers mots du visiteur
+      // coupent aussi les extraits encore en file, avant le résultat final.
+      interruptVoice();
       detectSpeech();
-      ({ final, draft } = transcription(event.results, machine));
       $('heard').textContent = 'En cours · ' + [final, draft].filter(Boolean).join(' ');
       settle();
     };
@@ -272,12 +328,12 @@
     };
     r.onend = () => {
       if (recognition !== r) return;
-      if (final && !draft) return commit();
-      if (draft) return unclear();
-      clearTimeout(watchdog);
-      clearTimeout(settleTimer);
+      if (final && !draft) commit();
+      else if (draft) unclear();
+      if (recognition !== r) return;
+      clearSpeech();
       recognition = null;
-      speechInProgress = false;
+      micReady = false;
       resumeRecognition();
     };
     try {
@@ -291,7 +347,6 @@
     }
   }
 
-  // La reconnaissance reste coupée jusqu’à la fin de la dernière réplique.
   function nextLine() {
     if (!queue.length) {
       speaking = previewing = false;
@@ -304,7 +359,7 @@
       $('reply').textContent = text;
       $('reply').classList.toggle('long', text.length > 78);
     }
-    status(previewing ? 'Aperçu de la voix' : 'Petru parle', true);
+    status(speakingLabel(), true);
     voice.play(text, nextLine, audio);
   }
 
@@ -322,15 +377,19 @@
     notice('');
     clearTimeout(silenceTimer);
     silenceTimer = null;
-    stopRecognition();
     nextLine();
   }
 
-  function stopVoice() {
+  function interruptVoice() {
     voice.stop();
-    if (queue.length && !previewing) $('reply').textContent = queue.at(-1).text;
     queue.length = 0;
-    nextLine();
+    speaking = previewing = signalPending = false;
+  }
+
+  function stopVoice() {
+    if (queue.length && !previewing) $('reply').textContent = queue.at(-1).text;
+    interruptVoice();
+    resumeRecognition();
   }
 
   function deactivate() {
@@ -350,10 +409,10 @@
 
   function onEvent(e) {
     if (e.kind === 'speech') return say(e.text, false, e.audio);
+    if (machine.mode === 'assistance') stopRecognition();
     render();
     if (e.name !== 'mode') log('action', e.name);
     if (e.name === 'prepare') {
-      stopRecognition();
       stopPreparation();
       if (!immersive) {
         $('progress').hidden = false;
@@ -361,6 +420,7 @@
         $('progress').classList.add('running');
       }
       prepTimer = setTimeout(() => {
+        interruptVoice();
         machine.ready();
         render();
         if (!speaking) resumeRecognition();
@@ -371,7 +431,8 @@
   }
 
   function submit(value) {
-    if (!value.trim() || speaking) return;
+    if (!value.trim()) return;
+    if (speaking) interruptVoice();
     $('heard').textContent = 'Toi · ' + value;
     log('user', value);
     const action = serviceAction(value, machine);
@@ -393,8 +454,7 @@
     if (!speaking) notice('');
     microphoneRetries = 0;
     $('heard').textContent = '';
-    if (speaking) status('Petru parle', true);
-    else resumeRecognition(0);
+    resumeRecognition(0);
   }
 
   if (Recognition?.available) {
@@ -541,10 +601,9 @@
   if (directed) window.addEventListener('message', (event) => {
     if (event.source !== window.opener || event.origin !== location.origin ||
         event.data?.from !== 'regie' || typeof event.data.phrase !== 'string' ||
-        !visiting || !canListen() || demonstration.dataset.audio !== 'listening') return;
-    stopRecognition();
+        !visiting || !canListen() || !micReady) return;
     submit(event.data.phrase);
-    if (!speaking) resumeRecognition();
+    if (canListen()) readyToListen();
   });
   $('reset').click();
 })();

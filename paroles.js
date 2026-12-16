@@ -109,13 +109,15 @@
   function parse(raw, mode) {
     let text = normalize(raw);
     if (mode === 'cafe') text = text.replace(/^(?:(?:un|le) )?(cour|cours|coure)\b/, 'court');
+    if (mode === 'identiques') text = text.replace(/\b(courts|longs|allonges|verts|noirs|blancs)\b/g, word => word.slice(0, -1));
     if (mode === 'lait') text = text.replace(/^sans(?: merci)?$/, 'sans lait').replace(/^avec(?: merci)?$/, 'avec lait');
     const light = /\b(?:doux|leger|moins fort|moins corse|pas trop fort|pas trop corse)\b/.test(text);
     const strong = !light && !/\b(?:pas|parle plus) (?:fort|corse)\b/.test(text) && /\b(?:fort|corse|intense|serre)\b/.test(text);
     const intensity = light ? 'doux' : strong ? 'corsé' : /\b(?:equilibre|normal|classique|standard)\b/.test(text) ? 'équilibré' : null;
     const milkFree = /\b(?:sans|pas de|pas du|depourvu de|ni|zero|aucun) (?:du |de |le )?lait\b|\bcafe (?:court |long )?noir\b/.test(text);
-    const milkAdded = /\b(avec (?:du |de |le |un peu de )?lait|un peu de lait|nuage de lait|cafe (?:court |long )?au lait)\b|^(?:je veux |je voudrais )?du lait(?: merci)?$|\bet du lait(?: merci)?$/.test(text);
-    const sugarFree = /\b(?:sans|pas (?:de|du)|ni|zero|aucun) (?:du |de )?sucres?\b/.test(text);
+    const milkAdded = /\b(avec (?:du |de |le |un peu de )?lait|un peu de lait|nuage de lait|(?:cafe|court|long|allonge|espresso|the|vert|noir) au lait)\b/.test(text)
+      || /(?:^(?:oui |je veux |je voudrais )?|\bet )du lait\b/.test(text);
+    const sugarFree = /\b(?:sans|pas (?:de|du)|ni|zero|aucun) (?:du |de |aucun |ajout de )?sucres?\b|\b(?:non|pas) sucre\b/.test(text);
     const mentionedAmounts = [...text.matchAll(explicitSugar)].map(match => countWords[match[1]] ?? Number(match[1]));
     if (mode === 'sucre' || mode === 'quantite') {
       const match = text.match(shortSugar);
