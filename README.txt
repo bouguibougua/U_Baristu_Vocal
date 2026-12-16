@@ -22,8 +22,8 @@ Chrome et le serveur local décrit plus bas.
   ou une rotation manuelle interrompt le trajet.
 • E ou « S’approcher » te conduisent au distributeur depuis la bergerie. Une
   fois dehors, le bouton « U Baristu » permet de revenir. Si tu préfères
-  marcher, place-toi tout près, face au distributeur. Petru te salue lorsque
-  tu approches. La présence est virtuelle, sans webcam.
+  marcher, arrête-toi face au distributeur. Un passage latéral ne déclenche
+  pas le dialogue. La présence est virtuelle, sans webcam.
 • La machine fonctionne sans écran ni bouton. Deux notes marquent le début
   de chaque tour de parole. Le témoin vert et le micro en haut de la visite
   indiquent également l’écoute. La grille diffuse la voix de Petru.
@@ -38,24 +38,30 @@ COMMANDER AU MICRO
    ou Linux, puis ouvrir http://127.0.0.1:8000 dans Chrome.
        python3 -m http.server 8000 --bind 127.0.0.1
    Sous Windows, remplace python3 par py. Sur un site distant, utilise HTTPS.
-2. Avance face à la machine. Petru te salue et propose trois familles de
-   boissons. Autorise le micro du navigateur à sa première demande.
+2. Avance face à la machine et arrête-toi un instant. Autorise le micro du
+   navigateur à sa première demande. Après le signal, parle directement.
+   Si tu gardes le silence, Petru t’interpelle au bout de dix secondes. Il
+   te relance une seconde fois, puis repasse en veille sans autre réponse.
+   Avec le raccourci E ou « S’approcher », Petru te salue immédiatement.
    Attends le signal avant de répondre. Le micro s’arrête quand Petru parle,
    pendant la préparation, quand tu t’éloignes et si tu masques l’onglet.
    L’icône du micro dans la barre de visite coupe ou réactive l’écoute.
 3. Dis « Un café long corsé sans lait avec deux sucres ». Tu peux aussi dire
-   simplement « Un café » et laisser Petru te guider. Café doux, équilibré
-   ou corsé, lait et zéro à trois sucres dépendent de la recette. Sans précision
-   d’intensité, la recette garde son dosage habituel.
+   simplement « Un café ». Petru propose alors court, long ou cappuccino.
+   Il accepte une intensité donnée spontanément et conserve le dosage
+   habituel si tu ne la précises pas. Selon la recette, tu peux choisir
+   le lait et ajouter de zéro à trois sucres.
 4. Écoute le récapitulatif. Pour corriger, dis « Finalement un sucre ».
    Pour continuer, dis « Je confirme ». Une fois le prix annoncé, « Je paie »
-   simule le paiement. « Annule » arrête une commande non payée. « Répète »
-   permet de réentendre la question.
+   déclenche le passage d’une carte virtuelle devant le TPE sans contact.
+   « Annule » arrête la commande avant paiement. « Répète » permet de
+   réentendre la question.
 5. La préparation dure six secondes. Quand Petru le demande, dis « Je prends
    ma tasse ». Termine avec « Merci » ou demande une autre boisson.
    Pour deux boissons, par exemple « Un café court sans sucre et un thé noir
-   au myrte avec un sucre », un seul paiement couvre les deux tasses. Après le
-   premier retrait, dis « Gobelet en place » pour lancer la deuxième boisson.
+   au myrte avec un sucre », un seul paiement couvre les deux tasses. Elles
+   se remplissent en même temps. Dis « Je prends mes deux tasses » pour les
+   retirer ensemble ou « Je prends ma tasse » pour chacune à tour de rôle.
 
 DÉMONSTRATION EN BINÔME
 Le logigramme et le script de mise en situation sont dans output/pdf/U-Baristu.pdf.
@@ -92,8 +98,8 @@ les contrôles, la détection de proximité et le cadrage.
 monde.js rassemble la scène, l’éclairage, les collisions et les objets fixes.
 interieur.js modélise la bergerie. vallee.js crée le terrain, la végétation,
 la serre et les plantations. chevres.js modélise et anime le troupeau.
-deplacement.js calcule les trajets guidés en tenant compte des obstacles fixes.
-distributeur.js crée l’armoire sur pied, la grille acoustique et la niche de service.
+deplacement.js calcule les trajets guidés et la zone de détection de la machine.
+distributeur.js crée l’armoire, la grille acoustique, le TPE et les deux buses.
 assets/ contient les textures, leurs descriptions dans creation.txt, les
 copies JPEG intégrées à local.js pour une ouverture directe, et un bundle
 Three.js 0.169.0 avec RoundedBoxGeometry et RoomEnvironment sous licence MIT.

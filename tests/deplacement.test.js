@@ -33,3 +33,15 @@ test('Le retour passe par l’ouverture et ne traverse pas le mur', () => {
 test('Une destination inaccessible ne provoque pas de téléportation', () => {
   assert.equal(walkingPath(start, destination, (_, z) => Math.abs(z) > 0.4).length, 0);
 });
+
+test('Présence devant le meuble, y compris un peu de côté et face aux buses', () => {
+  const { devantDistributeur } = scope;
+  assert.ok(devantDistributeur({ x: 0.72, z: 2.71 }, 0, -0.5));
+  assert.ok(devantDistributeur({ x: 0.4, z: 1.4 }, 0, -0.7));
+  assert.ok(devantDistributeur({ x: -0.62, z: 1.9 }, -0.61, 0));
+  assert.ok(devantDistributeur({ x: 0, z: 2.74 }, Math.PI * 2, 0));
+  assert.ok(!devantDistributeur({ x: 0, z: 3.97 }, 0, 0));
+  assert.ok(!devantDistributeur({ x: 1.1, z: 2 }, 0.82, 0));
+  assert.ok(!devantDistributeur({ x: 0, z: 2.74 }, Math.PI, 0));
+  assert.ok(!devantDistributeur({ x: 0, z: 0 }, 0, 0));
+});

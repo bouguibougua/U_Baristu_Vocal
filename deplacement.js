@@ -1,3 +1,15 @@
+// Le visiteur doit faire face à la façade et s'arrêter. Un passage latéral
+// ne doit ni attirer la caméra vers la machine, ni ouvrir le microphone.
+function devantDistributeur(position, yaw, pitch) {
+  const { x, z } = position;
+  const distance = z - 1;
+  if (distance < 0.18 || Math.hypot(x, distance) > 2.12 || Math.abs(x) > 0.86) return false;
+  if (pitch < -0.82 || pitch > 0.6) return false;
+  const versCentre = yaw - Math.atan2(x, distance);
+  const ecart = Math.abs(Math.atan2(Math.sin(versCentre), Math.cos(versCentre)));
+  return ecart < 0.7 || (Math.abs(x) < 0.55 && Math.cos(yaw) > 0.88);
+}
+
 /* A route is optional. Walking and the guided shortcuts use the very same
    collision test, including the two openings through the stone walls. */
 function walkingPath(start, goal, free) {

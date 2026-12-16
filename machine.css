@@ -187,6 +187,37 @@
   isolation: isolate;
 }
 
+.machine-tpe {
+  position: absolute;
+  top: 37%;
+  right: 7%;
+  width: 21%;
+  padding: 1.9cqw 1cqw;
+  border: .6cqw solid #ca9756;
+  border-radius: 2cqw;
+  background: #101714;
+  color: #ffedca;
+  font: bold 1.9cqw Arial, sans-serif;
+  text-transform: uppercase;
+  text-align: center;
+  box-shadow: .6cqw .9cqw 1.4cqw #10171470;
+}
+.machine-tpe svg { width: 84%; display: block; margin: 0 auto 1cqw; }
+.machine-tpe::before {
+  content: "";
+  display: block;
+  background: #485e50;
+  width: 72%;
+  height: 1cqw;
+  margin: 0 auto 1cqw;
+}
+[data-mode="paiement"] .machine-tpe::before { background: #ffc258; box-shadow: 0 0 6px #ffc258; }
+[data-mode="preparation"] .machine-tpe::before { background: #7aff8d; box-shadow: 0 0 6px #7aff8d; }
+.machine-outlet { position: absolute; inset: 0 23% 0 -23%; }
+.machine-outlet.second { inset: 0 -23% 0 23%; }
+#demonstration:not(.double-order) .second :is(.machine-flow, .machine-cup),
+.first-collected .machine-outlet:not(.second) .machine-cup { display: none; }
+
 .machine-spout {
   position: absolute;
   z-index: 1;

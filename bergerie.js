@@ -26,6 +26,7 @@ function createBergerie(machine, arrive, depart) {
     pitch = -0.087,
     near = false,
     blocked = false,
+    dwell = 0,
     zoom = 0,
     drag,
     walkPhase = 0,
@@ -58,6 +59,7 @@ function createBergerie(machine, arrive, depart) {
     keys.clear();
     resetStick();
     blocked = false;
+    dwell = 0;
     const goal = places[id];
     route = walkingPath(pos, goal, world.canStand);
     if (route.length) {
@@ -67,9 +69,10 @@ function createBergerie(machine, arrive, depart) {
       $('actions').hidden = true;
     }
   }
-  function detect(value) {
+  function detect(value, guided = false) {
     if (near === value) return;
     near = value;
+    dwell = 0;
     keys.clear();
     resetStick();
     drag = null;
@@ -79,7 +82,7 @@ function createBergerie(machine, arrive, depart) {
     $('explore').hidden = near;
     if (near) {
       stopRoute();
-      arrive();
+      arrive(guided);
     } else {
       blocked = true;
       document.activeElement?.blur();
@@ -280,21 +283,23 @@ function createBergerie(machine, arrive, depart) {
       }
     }
   }
-  function updatePresence() {
-    const dist = Math.hypot(pos.x, pos.z - 1),
-      facing = Math.abs(angle(yaw - Math.atan2(pos.x, pos.z - 1)));
-    if (dist > 2.12 || facing > 0.91 || Math.abs(pos.x) > 0.88) blocked = false;
-    if (
-      !near &&
-      !blocked &&
-      (!destination || destination === 'coffee') &&
-      pos.z > 1.22 &&
-      dist < 1.89 &&
-      Math.abs(pos.x) < 0.61 &&
-      facing < 0.53 &&
-      Math.abs(pitch) < 0.57
-    )
-      detect(true);
+  function updatePresence(dt, distance) {
+    if (near) return;
+    if (!devantDistributeur(pos, yaw, pitch)) {
+      blocked = false;
+      dwell = 0;
+      return;
+    }
+    if (blocked || document.hidden || (destination && destination !== 'coffee')) {
+      dwell = 0;
+      return;
+    }
+    if (destination === 'coffee' || turnTo === places.coffee) {
+      detect(true, true);
+      return;
+    }
+    dwell = distance > dt * 0.18 ? 0 : dwell + dt;
+    if (dwell >= 0.6) detect(true);
   }
   function walk(dt) {
     if ($('help').open) return;
@@ -320,7 +325,7 @@ function createBergerie(machine, arrive, depart) {
         );
       }
     }
-    updatePresence();
+    updatePresence(dt, Math.hypot(x0 - pos.x, z0 - pos.z));
     if (near) {
       const blend = still ? 1 : 1 - Math.exp(-dt * 6.8);
       pos.x = lerp(pos.x, 0, blend);
@@ -418,13 +423,7 @@ function createBergerie(machine, arrive, depart) {
     walk(dt);
     desktopView(dt);
     hints();
-    model.update(
-      t,
-      machine.mode,
-      main.dataset.audio,
-      machine.retrieved,
-      machine.orders[machine.servedCount],
-    );
+    model.update(t, machine.mode, main.dataset.audio, machine.servedCount, machine.orders);
     world.update(t);
     renderer.render(scene, camera);
   }

@@ -105,9 +105,12 @@ test('Les précisions, les relances et le service de deux cafés ont leurs propr
   m.payment(true);
   m.ready();
   m.retrieve();
-  m.cup();
-  m.ready();
+  assert.equal(m.mode, 'remerciement');
+  assert.equal(m.remaining, 1);
+  assert.equal(m.retrieved, false);
   m.retrieve();
+  assert.equal(m.remaining, 0);
+  assert.equal(m.retrieved, true);
   m.input('merci');
   assert.equal(m.mode, 'veille');
   order('un café', 'inconnu', 'incertain', 'court', 'du lait', '5 sucres', 'sans sucre', 'modifier', 'intensité', 'équilibré');
@@ -147,4 +150,72 @@ test('Annuler une tasse ne valide pas la nouvelle recette encore incomplète de 
   m.input('long sans lait sans sucre');
   assert.equal(m.mode, 'confirmation');
   assert.equal(m.order.type, 'long');
+});
+
+test('Un café ne déclenche que le choix de la recette, même après une répétition', () => {
+  const spoken = [];
+  const m = new Machine(event => {
+    if (event.kind === 'speech') {
+      (event.audio || [event.text]).forEach(check);
+      spoken.push(event.text);
+    }
+  });
+  m.input('un café');
+  m.input('répète');
+  assert.equal(m.mode, 'cafe');
+  assert.equal(spoken.length, 2);
+  assert.ok(spoken.every(text => /court, long ou cappuccino/.test(text) && !/doux|corsé/.test(text)));
+  m.input('un long corsé sans sucre');
+  assert.equal(m.order.intensity, 'corsé');
+});
+
+test('Les deux relances après le signal sont distinctes et reviennent en veille', () => {
+  const events = [];
+  const m = new Machine(event => {
+    if (event.kind === 'speech') {
+      check(event.text);
+      events.push(event.text);
+    }
+  });
+  m.presence();
+  assert.equal(events.length, 0);
+  m.silence();
+  assert.match(events[0], /ne sois pas timide/);
+  m.silence();
+  assert.match(events[1], /tu dors debout/);
+  m.silence();
+  assert.equal(m.mode, 'veille');
+  assert.equal(events.length, 2);
+  m.presence();
+  m.leave();
+  assert.equal(events.length, 2);
+});
+
+test('Une seule préparation sert deux tasses et permet un retrait groupé', () => {
+  const { serviceAction } = require('../ecoute.js');
+  const events = [];
+  const m = new Machine(event => {
+    if (event.kind === 'speech') (event.audio || [event.text]).forEach(check);
+    else events.push(event.name);
+  });
+  m.input('deux cafés longs sans lait sans sucre');
+  m.input('je confirme');
+  assert.equal(m.price(), '2,40');
+  assert.equal(serviceAction('je prends mes deux tasses', m), null);
+  m.payment(true);
+  m.ready();
+  assert.equal(m.remaining, 2);
+  m.silence();
+  for (const request of ['je prends mes deux tasses', 'je récupère les deux cafés', 'je prends les deux', 'je prends mes 2 boissons'])
+    assert.equal(serviceAction(request, m), 'retrieveBoth');
+  assert.equal(serviceAction('je ne prends pas les deux', m), null);
+  m.retrieve(true);
+  assert.equal(m.retrieved, true);
+  assert.equal(m.servedCount, 2);
+  assert.equal(m.remaining, 0);
+  m.retrieve(true);
+  assert.equal(events.filter(x => x === 'prepare').length, 1);
+  assert.equal(events.filter(x => x === 'retrait').length, 1);
+  m.input('merci');
+  assert.equal(m.mode, 'veille');
 });

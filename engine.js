@@ -40,9 +40,13 @@
   const preparationLine = 'Perfettu, c’est payé ! Patience, même le maquis ne pousse pas en cinq secondes !';
   const preparationWait = 'Tranquillu ! Profites-en pour admirer le paysage.';
   const readyLine = 'Eccu ! Ta boisson est prête, attention, c’est chaud ! Régale-toi !';
+  const readyPair = 'Eccu ! Tes deux boissons sont prêtes. Attention, c’est chaud !';
+  const takeOne = 'Dis « je prends ma tasse » pour la récupérer.';
+  const takeBoth = 'Dis « je prends mes deux tasses » pour les récupérer.';
+  const remindBoth = 'Aò, n’oublie pas tes deux tasses !';
   const questions = {
     approche: 'J’ai du café, du thé ou du chocolat chaud. Qu’est-ce qu’il te faut ?',
-    cafe: 'Un café court, un long ou un cappuccino ? Tu peux aussi préciser si tu le veux doux ou corsé.',
+    cafe: 'Il te faudrait quoi comme café : court, long ou cappuccino ?',
     intensite: 'Ton café, tu le préfères doux, équilibré ou corsé ?',
     identiques: 'Tu veux les deux boissons identiques ?',
     the: 'Tu veux un thé vert à la népita ou un thé noir au myrte ?',
@@ -51,8 +55,7 @@
     sucre: 'Tu veux du sucre ? Un, deux, trois ou pas du tout ?',
     quantite: 'Un, deux ou trois sucres ?',
     modifier: 'Qu’est-ce que tu veux changer ? La boisson, le lait, le sucre ou l’intensité du café ?',
-    paiement: 'Dis « je paie » pour simuler le paiement.',
-    gobelet: 'Pour la deuxième boisson, dis « gobelet en place ».',
+    paiement: 'Le lecteur sans contact est prêt. Dis « je paie » pour simuler le paiement.',
     remerciement: 'Tu veux autre chose ?'
   };
   const chocolateQuestion = 'Sans sucre ajouté, ça te va ?';
@@ -115,7 +118,7 @@
         this.say(`${recapStart} ${parts.join(' et ')}. ${recapEnd}`,
           [recapStart, ...clips, recapEnd]);
       }
-      else if (this.mode === 'remerciement' && !this.retrieved) this.say('Dis « je prends ma tasse » pour la récupérer.');
+      else if (this.mode === 'remerciement' && !this.retrieved) this.say(this.remaining === 2 ? takeBoth : takeOne);
       else if (this.mode === 'sucre' && this.chocolateDefault) this.say(chocolateQuestion);
       else if (this.mode === 'cafe' && this.order.milk === false) this.say('Sans lait, tu préfères un café court ou long ?');
       else this.say(questions[this.mode] || 'Tu peux répéter ?');
@@ -153,6 +156,10 @@
     get orders() {
       if (this.cart) return this.cart.map((draft, index) => index === this.currentItem ? this.order : draft.order);
       return this.order.family ? [this.order] : [];
+    }
+
+    get remaining() {
+      return this.orders.length - this.servedCount;
     }
 
     snapshot(mode = this.mode) {
@@ -444,7 +451,7 @@
     }
 
     silence() {
-      if (['veille', 'preparation', 'assistance', 'gobelet'].includes(this.mode)) return;
+      if (['veille', 'preparation', 'assistance'].includes(this.mode)) return;
       if (this.mode === 'paiement') {
         if (++this.silences === 1) this.say(waitPayment);
         else this.cancel();
@@ -452,13 +459,15 @@
       }
       if (this.mode === 'remerciement') {
         if (this.retrieved) this.returnToIdle();
-        else this.say('Aò, n’oublie pas ta tasse !');
+        else this.say(this.remaining === 2 ? remindBoth : 'Aò, n’oublie pas ta tasse !');
         return;
       }
       this.silences++;
       if (this.silences === 1) {
         this.say('Aò, ne sois pas timide, dis-moi ce qu’il te faut.');
         if (this.mode !== 'approche' || this.pending) this.ask();
+      } else if (this.silences === 2 && this.mode === 'approche' && !this.pending) {
+        this.say('Babin, tu dors debout ? Je te conseille un café pour te réveiller.');
       } else this.returnToIdle();
     }
 
@@ -477,37 +486,26 @@
     ready() {
       if (this.mode !== 'preparation' || !this.paid) return;
       this.go('remerciement');
-      this.say(readyLine);
-      this.say('Dis « je prends ma tasse » pour la récupérer.');
+      this.say(this.remaining === 2 ? readyPair : readyLine);
+      this.ask();
       this.event('ready');
     }
 
     failure() {
       if (this.mode !== 'preparation') return;
       this.go('assistance');
-      if (this.servedCount) this.say('La première boisson a été servie. Contacte l’assistance pour la deuxième.');
-      else this.say('Aò, j’ai un souci, je n’ai pas pu te servir. Contacte l’assistance pour le paiement.');
+      this.say('Aò, j’ai un souci, je n’ai pas pu te servir. Contacte l’assistance pour le paiement.');
       this.event('failure');
     }
 
-    retrieve() {
+    retrieve(both = false) {
       if (this.mode !== 'remerciement' || this.retrieved) return;
-      this.retrieved = true;
-      this.servedCount++;
-      if (this.cart && this.servedCount < this.orders.length) {
-        this.go('gobelet');
-        this.ask();
-      }
-      else this.ask();
+      // Les deux buses fonctionnent ensemble. Seul le retrait peut se faire en deux temps.
+      this.servedCount += both ? this.remaining : 1;
+      this.retrieved = this.remaining === 0;
+      if (!this.retrieved) this.say('Et voilà ! Il te reste une tasse à récupérer.');
+      this.ask();
       this.event('retrait');
-    }
-
-    cup() {
-      if (this.mode !== 'gobelet' || !this.paid) return;
-      this.retrieved = false;
-      this.go('preparation');
-      this.say('Je prépare la deuxième boisson.');
-      this.event('prepare');
     }
 
     returnToIdle() {
@@ -517,10 +515,11 @@
 
     leave() {
       if (this.mode === 'preparation') this.say('Ta boisson arrive, ne pars pas trop loin !');
-      else if (this.mode === 'gobelet') this.ask();
       else if (this.mode === 'remerciement') {
         if (this.retrieved) this.returnToIdle();
-        else this.say('Aò, n’oublie pas ta tasse !');
+        else this.say(this.remaining === 2 ? remindBoth : 'Aò, n’oublie pas ta tasse !');
+      } else if (this.mode === 'approche' && !this.order.family && !this.pending) {
+        this.returnToIdle();
       } else if (this.mode !== 'veille' && this.mode !== 'assistance') {
         this.say('Ne t’en va pas, tu n’as pas fini ta commande !');
         this.cancel();
@@ -533,7 +532,7 @@
         this.go('assistance');
         this.say('Aò, désolé ! Contacte l’assistance.');
       } else if (/\b(autre|encore)\b/.test(text) || family) {
-        if (!this.retrieved) this.say('Récupère d’abord ta tasse, chef !');
+        if (!this.retrieved) this.say(this.remaining === 2 ? remindBoth : 'Récupère d’abord ta tasse, chef !');
         else {
           this.reset();
           this.go('approche');
@@ -546,7 +545,7 @@
         else if (/\b(delicieux|c est bon)\b/.test(text)) this.say('Aò, tu vois, j’ai du talent !');
         else this.say('À prestu, babin !');
         if (this.retrieved) this.returnToIdle();
-        else this.say('N’oublie pas ta tasse !');
+        else this.say(this.remaining === 2 ? remindBoth : 'N’oublie pas ta tasse !');
       } else if (speech.repeat) this.ask();
       else this.error();
     }
@@ -797,7 +796,6 @@
         return;
       }
       if (this.mode === 'assistance') return this.say('Contacte l’assistance pour vérifier ta commande.');
-      if (this.mode === 'gobelet') return this.ask();
       if (this.mode === 'remerciement') return this.afterService(speech, family);
       if (speech.allergy) {
         this.say('Je ne peux pas garantir l’absence de traces. Mieux vaut ne pas commander.');
@@ -829,7 +827,10 @@
         this.advanceBasket();
         return;
       }
-      if (!this.cart && this.order.type && /\b(?:la meme|le meme|une deuxieme identique|un deuxieme identique)\b/.test(text)) {
+      const doubleOrder = ['confirmation', 'paiement'].includes(this.mode) &&
+        /^(?:finalement |au final )?(?:j en (?:voudrais|veux|prends)|je (?:vais|veux|voudrais) en prendre|donne moi en|fais en) (?:deux|2)(?: identiques)?(?: merci)?$/.test(text);
+      if (!this.cart && this.order.type &&
+          (doubleOrder || /\b(?:la meme|le meme|une deuxieme identique|un deuxieme identique)\b/.test(text))) {
         const { type, milk, sugar, intensity } = this.order;
         const milkOption = speech.milk ?? milk;
         const sugarOption = speech.sugar ?? sugar;
@@ -841,7 +842,7 @@
         ].join(' '));
         return this.startBasket({ append: true, parts: [drink] });
       }
-      const grouped = splitDrinks(raw);
+      const grouped = splitDrinks(raw, this.order.family);
       if (grouped) return this.startBasket(grouped);
       if (families.length > 1) {
         this.say('Dis-moi quelle boisson tu veux pour chaque tasse.');

@@ -71,10 +71,15 @@
     const text = paroles.normalize(raw).replace(/ merci$/, '');
     if (machine.mode === 'paiement' &&
         /^(?:je (?:paie|paye|veux payer)|(?:simule|simuler|je simule) le paiement)$/.test(text)) return 'accept';
-    if (machine.mode === 'remerciement' && !machine.retrieved &&
-        /^(?:je (?:prends|prend|recupere)|prendre|recuperer) (?:ma|la|mon|le) (?:tasse|boisson|cafe|gobelet|chocolat|the)$/.test(text)) return 'retrieve';
-    if (machine.mode === 'gobelet' &&
-        /^(?:(?:le |un )?(?:nouveau )?gobelet (?:est )?en place|(?:un )?nouveau gobelet|la deuxieme tasse)$/.test(text)) return 'cup';
+    if (machine.mode === 'remerciement' && !machine.retrieved) {
+      const request = text.match(/^(?:je (?:prends?|recupere)|prendre|recuperer) (.+)$/);
+      if (!request) return null;
+      if (machine.remaining === 2 &&
+          /^(?:(?:mes|les) (?:(?:deux|2) )?(?:tasses?|boissons?|cafes?|gobelets?)|les (?:deux|2))$/.test(request[1]))
+        return 'retrieveBoth';
+      if (/^(?:ma|la|mon|le|une) (?:tasse|boisson|cafe|gobelet|chocolat|the)$/.test(request[1]))
+        return 'retrieve';
+    }
     return null;
   }
 

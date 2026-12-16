@@ -51,7 +51,7 @@
   const joinDrinks = new RegExp('\\bet (?:aussi )?(?=(?:(?:un|une|du|le|deux|trois|plusieurs|[0-9]+) )?' + drink + '\\b)', 'g');
   const addDrink = new RegExp('^(?:et (?:aussi )?|ajoute (?:moi )?|avec aussi |plus )(?=(?:(?:un|une|du|le|deux|trois|plusieurs|[0-9]+) )?' + drink + '\\b)');
 
-  function splitDrinks(raw) {
+  function splitDrinks(raw, family) {
     let text = normalize(String(raw).replace(/[,;]+/g, ' et '));
     const append = addDrink.test(text);
     if (append) text = text.replace(addDrink, '');
@@ -60,6 +60,14 @@
     // les options restent attachées à la boisson qui les précède.
     const shared = text.match(/\b(?:les deux|tous les deux) ((?:(?:avec|sans|pas de) .+|(?:un|deux|trois) sucres?(?: .+)?))$/);
     if (shared) text = text.slice(0, shared.index).replace(/\bet\s*$/, '').trim();
+    // Dans « deux cafés, un court et un long », le nombre annonce la liste.
+    // Ne pas compter deux fois la première tasse ni confondre deux sucres avec deux cafés.
+    if (family === 'cafe' || /\bcafes?\b/.test(text)) {
+      text = text.replace(/\b(?:deux|2) cafes? (?:et )?(?=un (?:cafe )?(?:court|long|cappuccino)\b.*\bet un (?:cafe )?(?:court|long|cappuccino)\b)/, '');
+      if (/\bet un (?:cafe )?(?:court|long|cappuccino)\b/.test(text)) {
+        text = text.replace(/\bun (court|long)\b/g, 'un cafe $1');
+      }
+    }
     const clauses = text.split(joinDrinks);
     const parts = [];
     for (const clause of clauses) {
@@ -68,7 +76,7 @@
       if (!count) parts.push(clause);
       else {
         const single = clause.replace(count[0], 'un ' + count[2].replace(/s$/, ''))
-          .replace(/\b(courts|longs|allonges|verts|noirs|blancs|identiques)\b/g, word => word === 'identiques' ? '' : word.slice(0, -1))
+          .replace(/\b(courts|longs|allonges|verts|noirs|blancs)\b/g, word => word.slice(0, -1))
           .replace(/\bchacun\b/g, '').replace(/\s+/g, ' ');
         parts.push(single);
         if (count[1] === 'deux' || Number(count[1]) === 2) parts.push(single);
@@ -152,16 +160,15 @@
       chocolat: recipes.slice(-3),
       confirmation: [...approval, ...milk, ...sugar, 'je veux modifier', 'la première', 'la deuxième'],
       modifier: ['change la boisson', 'change le sucre', 'change le lait', 'change l’intensité', 'plus corsé'],
-      identiques: [...approval, 'les deux identiques'],
+      identiques: [...approval, 'les deux identiques', 'un court et un long'],
       paiement: ['je paie', 'simuler le paiement', 'annule', 'combien', 'j’ai déjà payé'],
       preparation: ['c’est prêt', 'dépêche-toi'],
-      remerciement: ['je prends ma tasse', 'je récupère ma boisson', 'merci', 'grazie', 'à prestu', 'autre boisson'],
-      assistance: ['assistance'],
-      gobelet: ['gobelet en place', 'nouveau gobelet', 'la deuxième tasse']
+      remerciement: ['je prends ma tasse', 'je prends mes deux tasses', 'je récupère ma boisson', 'merci', 'grazie', 'à prestu', 'autre boisson'],
+      assistance: ['assistance']
     };
     return [...new Set([
       ...(pending ? approval : []),
-      ...(words[mode] || [...recipes, 'doux', 'équilibré', 'corsé', ...milk, ...sugar, 'Aò', 'Bonghjornu', 'Aiò', 'Babin']),
+      ...(words[mode] || [...recipes, 'deux cafés', 'deux cafés longs', 'doux', 'équilibré', 'corsé', ...milk, ...sugar, 'Aò', 'Bonghjornu', 'Aiò', 'Babin']),
       'annule', 'répète'
     ])];
   }

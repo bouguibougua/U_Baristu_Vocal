@@ -128,8 +128,8 @@ function createDispenser(T) {
   });
   plane(0.959, 0.444, basic({ map: illustration, transparent: true }), 0, 0.529, 0.763);
   // Haut-parleur à lames métalliques et grille tissée en retrait.
-  box(0.85, 0.212, 0.028, 0.031, gold, 0, 0.154, 0.763);
-  box(0.824, 0.188, 0.03, 0.023, rubber, 0, 0.154, 0.769);
+  box(0.607, 0.212, 0.028, 0.031, gold, -0.153, 0.154, 0.763);
+  box(0.581, 0.188, 0.03, 0.023, rubber, -0.153, 0.154, 0.769);
   const weave = paint(1152, 236, (ctx, w, h) => {
     ctx.fillStyle = '#282727';
     ctx.fillRect(0, 0, w, h);
@@ -142,12 +142,98 @@ function createDispenser(T) {
       }
     }
   });
-  plane(0.788, 0.16, basic({ map: weave }), 0, 0.154, 0.785);
+  plane(0.548, 0.16, basic({ map: weave }), -0.153, 0.154, 0.785);
   for (let j = -3; j <= 3; j++) {
-    box(0.79 - 0.003 * j ** 2, 0.008, 0.013, 0.004, gold, 0, 0.154 + 0.022 * j, 0.789);
+    box(0.55 - 0.003 * j ** 2, 0.008, 0.013, 0.004, gold, -0.153, 0.154 + 0.022 * j, 0.789);
   }
   for (let i = -3; i <= 3; i++)
-    box(0.008, 0.153, 0.006, 0.002, black, 0.108 * i, 0.154, 0.786);
+    box(0.008, 0.153, 0.006, 0.002, black, -0.153 + 0.076 * i, 0.154, 0.786);
+  // TPE sans contact : marquage imprimé, quatre voyants et aucune touche.
+  const readerX = 0.335;
+  box(0.249, 0.284, 0.05, 0.025, rubber, readerX, 0.157, 0.771);
+  box(0.245, 0.277, 0.04, 0.019, gold, readerX, 0.157, 0.799);
+  box(0.228, 0.263, 0.038, 0.017, black, readerX, 0.157, 0.816);
+  const contactless = paint(512, 512, (ctx, w, h) => {
+    ctx.strokeStyle = ctx.fillStyle = '#fff1cb';
+    ctx.lineWidth = 19;
+    ctx.lineCap = 'round';
+    ctx.save();
+    ctx.translate(173, 200);
+    ctx.rotate(-0.2);
+    ctx.beginPath();
+    ctx.roundRect(-123, -80, 246, 160, 20);
+    ctx.stroke();
+    ctx.fillRect(-120, -40, 240, 28);
+    ctx.fillRect(-92, 26, 54, 18);
+    ctx.restore();
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(267, 176, 82 + 38 * i, -0.61, 0.61);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 55px Arial';
+    ctx.fillText('PAIEMENT', w / 2, 399);
+    ctx.font = 'bold 44px Arial';
+    ctx.fillText('SANS CONTACT', w / 2, 458);
+  });
+  plane(0.202, 0.202, basic({ map: contactless, transparent: true }), readerX, 0.138, 0.836);
+  const lamps = Array.from({ length: 4 }, (_, n) => {
+    const lamp = basic({ color: 0x526159 });
+    box(0.034, 0.012, 0.004, 0.002, lamp, readerX + (n - 1.5) * 0.045, 0.258, 0.836);
+    return lamp;
+  });
+  // La carte virtuelle n’apparaît que sur acceptation du paiement simulé.
+  const card = box(0.224, 0.142, 0.005, 0.003, dark, 0, 0, 0);
+  const cardPrint = paint(640, 396, (ctx, w, h) => {
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#577971');
+    bg.addColorStop(1, '#132f2b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#efc77a';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.arc(616, 480, 235 + 21 * i, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffedca';
+    ctx.font = 'italic bold 60px Georgia';
+    ctx.fillText('U Baristu', 36, 85);
+    ctx.font = 'bold 27px Arial';
+    ctx.fillText('CARTE DÉMO', 38, 348);
+    ctx.fillStyle = '#ebc37a';
+    ctx.beginPath();
+    ctx.roundRect(43, 149, 114, 88, 14);
+    ctx.fill();
+    ctx.strokeStyle = '#9b6e3d';
+    ctx.strokeRect(77, 165, 47, 56);
+    ctx.beginPath();
+    for (let y = 172; y < 225; y += 21) {
+      ctx.moveTo(43, y);
+      ctx.lineTo(77, y);
+      ctx.moveTo(124, y);
+      ctx.lineTo(157, y);
+    }
+    ctx.stroke();
+  });
+  add(new T.PlaneGeometry(0.222, 0.14), basic({ map: cardPrint }), 0, 0, 0.003, card);
+  function updateTerminal(t, mode, elapsed) {
+    const waiting = mode === 'paiement';
+    const accepted = mode === 'preparation' && elapsed >= 0.58;
+    lamps.forEach((lamp, index) => {
+      const lit = waiting && index <= Math.floor((t * 5) % 4);
+      lamp.color.set(accepted ? 0x7aff8d : lit ? 0xffc258 : 0x4c5a51);
+    });
+    card.visible = mode === 'preparation' && elapsed < 1.65;
+    if (card.visible) {
+      const approach = T.MathUtils.smoothstep(elapsed, 0, 0.65) - T.MathUtils.smoothstep(elapsed, 1, 1.65);
+      const gap = 1 - approach;
+      card.position.set(readerX + 0.055 + gap * 0.38, 0.137 - gap * 0.5, 0.914 + gap * 0.54);
+      card.rotation.set(0.15 + gap * 0.24, -0.12 - gap * 0.38, -0.14 + gap * 0.22);
+    }
+  }
   // Capteur de proximité affleurant sous l’enseigne et témoin d’écoute.
   box(0.12, 0.027, 0.006, 0.003, rubber, 0, 0.78, 0.762);
   disc(0.009, 0.004, black, -0.044, 0.78, 0.766);
@@ -189,10 +275,17 @@ function createDispenser(T) {
   }
   box(0.645, 0.021, 0.036, 0.009, basic({ color: 0xffeac2 }), 0, -0.068, 0.739);
   const light = new T.PointLight(0xffe2b1, 0.074, 0.63, 1.54);
-  light.position.set(-0.084, -0.139, 0.694);
+  light.position.set(0, -0.126, 0.731);
   root.add(light);
-  cylinder(0.063, 0.092, chrome, 0, -0.107, 0.636);
-  cylinder(0.034, 0.031, black, 0, -0.164, 0.636);
+  const outlets = [-0.154, 0.154];
+  for (const x of outlets) {
+    cylinder(0.081, 0.055, dark, x, -0.091, 0.636);
+    cylinder(0.06, 0.064, chrome, x, -0.139, 0.636);
+    cylinder(0.062, 0.012, gold, x, -0.161, 0.636);
+    cylinder(0.039, 0.03, rubber, x, -0.184, 0.636);
+    const rim = add(new T.TorusGeometry(0.031, 0.006, 10, 32), chrome, x, -0.198, 0.636);
+    rim.rotation.x = pi / 2;
+  }
   box(0.663, 0.037, 0.319, 0.018, rubber, 0, -0.55, 0.65);
   for (let i = -13; i <= 13; i++) box(0.014, 0.011, 0.278, 0.004, steel, i * 0.024, -0.529, 0.646);
   box(0.709, 0.036, 0.034, 0.014, steel, 0, -0.55, 0.809);
@@ -215,116 +308,125 @@ function createDispenser(T) {
   });
   plane(0.986, 0.307, basic({ map: deco, transparent: true }), 0, -0.811, 0.769);
   for (let j = 0; j < 3; j++) box(0.677, 0.014, 0.006, 0.003, rubber, 0, -1.072 - 0.023 * j, 0.747);
-  // Paper cup, rising liquid, crema and pour.
-  const cup = new T.Group();
-  root.add(cup);
-  cup.position.set(0, -0.521, 0.636);
-  const profile = [
-    [0, 0],
-    [0.072, 0],
-    [0.078, 0.006],
-    [0.085, 0.019],
-    [0.107, 0.11],
-    [0.109, 0.145],
-    [0.108, 0.15],
-    [0.104, 0.152],
-    [0.1, 0.15],
-    [0.097, 0.119],
-    [0.076, 0.034],
-    [0.064, 0.022],
-    [0, 0.022],
-  ];
-  add(
-    new T.LatheGeometry(
-      profile.map((p) => new T.Vector2(...p)),
-      64,
-    ),
-    ceramic,
-    0,
-    0,
-    0,
-    cup,
-  );
-  const badge = paint(256, 256, (c) => {
-    c.fillStyle = '#1b4736';
-    c.textAlign = 'center';
-    c.font = 'italic 180px Georgia';
-    c.fillText('U', 128, 176);
-    c.fillRect(68, 199, 120, 5);
-  });
-  const emblem = add(
-    new T.CylinderGeometry(0.108, 0.087, 0.096, 48, 1, true, -0.48, 0.96),
-    basic({ map: badge, transparent: true }),
-    0,
-    0.08,
-    0,
-    cup,
-  );
-  emblem.scale.set(1.052, 1, 1.052);
-  const drink = surface(0x652911, 0.1, 0.26);
-  const liquid = add(new T.CylinderGeometry(0.096, 0.096, 0.003, 64), drink, 0, 0.02, 0, cup);
-  const stream = cylinder(0.009, 0.26, drink, 0, -0.215, 0.636);
-  const steam = [];
-  for (let i = 0; i < 6; i++) {
-    const s = new T.Sprite(
-      new T.SpriteMaterial({ map: glowMap, opacity: 0.2, transparent: true, depthWrite: false }),
+  // Chaque buse possède son propre gobelet, sa couleur et son niveau de liquide.
+  const cream = new T.Color(0xcc8041);
+  function createServing(x, index) {
+    const cup = new T.Group();
+    cup.name = `Tasse ${index + 1}`;
+    root.add(cup);
+    cup.position.set(x, -0.521, 0.636);
+    const profile = [
+      [0, 0],
+      [0.072, 0],
+      [0.078, 0.006],
+      [0.085, 0.019],
+      [0.107, 0.11],
+      [0.109, 0.145],
+      [0.108, 0.15],
+      [0.104, 0.152],
+      [0.1, 0.15],
+      [0.097, 0.119],
+      [0.076, 0.034],
+      [0.064, 0.022],
+      [0, 0.022],
+    ];
+    add(
+      new T.LatheGeometry(
+        profile.map((p) => new T.Vector2(...p)),
+        64,
+      ),
+      ceramic,
+      0,
+      0,
+      0,
+      cup,
     );
-    root.add(s);
-    steam.push(s);
-  }
+    const badge = paint(256, 256, (c) => {
+      c.fillStyle = '#1b4736';
+      c.textAlign = 'center';
+      c.font = 'italic 180px Georgia';
+      c.fillText('U', 128, 176);
+      c.fillRect(68, 199, 120, 5);
+    });
+    const emblem = add(
+      new T.CylinderGeometry(0.108, 0.087, 0.096, 48, 1, true, -0.48, 0.96),
+      basic({ map: badge, transparent: true }),
+      0,
+      0.08,
+      0,
+      cup,
+    );
+    emblem.scale.set(1.052, 1, 1.052);
+    const drink = surface(0x652911, 0.1, 0.26);
+    const liquid = add(new T.CylinderGeometry(0.096, 0.096, 0.003, 64), drink, 0, 0.02, 0, cup);
+    const stream = cylinder(0.009, 0.26, drink, 0, -0.215, 0.636);
+    stream.name = `Écoulement ${index + 1}`;
+    const steam = [];
+    for (let i = 0; i < 6; i++) {
+      const s = new T.Sprite(
+        new T.SpriteMaterial({ map: glowMap, opacity: 0.2, transparent: true, depthWrite: false }),
+      );
+      root.add(s);
+      steam.push(s);
+    }
 
-  let start = 0,
-    lastMode,
-    wasCollected = false,
-    taken = 0;
-  function update(t, mode, audio, collected, item) {
+    let taken = null;
+    return function serve(t, elapsed, mode, item, collected) {
+      const brewing = mode === 'preparation';
+      const ready = mode === 'remerciement';
+      if (collected && taken === null) taken = t;
+      if (!collected) taken = null;
+      const lift = collected ? T.MathUtils.smoothstep(t - taken, 0, 0.62) : 0;
+      cup.visible = lift < 1 && (index === 0 || !!item);
+      cup.position.set(x * (1 + lift * 0.42), -0.521 + lift * 0.12, 0.636 + lift * 0.75);
+      cup.scale.setScalar(1 - lift ** 5);
+
+      const type = item?.type;
+      const short = type === 'court';
+      const duration = short ? 3.12 : 4.24;
+      const fill = ready ? 1 : brewing ? T.MathUtils.clamp((elapsed - 1.22) / duration, 0, 1) : 0;
+      drink.color.set(
+        type === 'blanc' ? 0xffdfa8 :
+        type === 'cappuccino' ? 0xe3b577 :
+        item?.family === 'the' ? 0x9e5914 :
+        item?.milk ? 0xaf6737 : 0x69300e
+      );
+      if (item?.intensity === 'corsé') drink.color.multiplyScalar(0.58);
+      if (item?.intensity === 'doux') drink.color.lerp(cream, 0.25);
+      liquid.visible = fill > 0;
+      liquid.position.y = 0.034 + fill * (short ? 0.055 : 0.097);
+      liquid.scale.x = liquid.scale.z = 0.81 + fill * 0.19;
+
+      stream.visible = !!item && brewing && elapsed > 1.06 && fill < 1;
+      if (stream.visible) {
+        const length = (0.326 - liquid.position.y) * T.MathUtils.smoothstep(elapsed, 1.06, 1.22);
+        stream.scale.x = stream.scale.z = 1 + 0.09 * Math.sin(t * 35 + index);
+        stream.scale.y = length / 0.26;
+        stream.position.set(x, -0.195 - length / 2, 0.636);
+      }
+      steam.forEach((s, i) => {
+        s.visible = !!item && fill > 0.4 && !collected;
+        if (!s.visible) return;
+        const p = (t * 0.65 + i / steam.length + index * 0.33) % 1;
+        s.position.set(x + Math.sin(i * 9 + t * 2) * 0.04, -0.37 + p * 0.173, 0.66);
+        s.scale.set(0.075 + p * 0.075, 0.11, 1);
+        s.material.opacity = 0.19 * Math.sin(Math.PI * p);
+      });
+    };
+  }
+  const servings = outlets.map(createServing);
+  let start = 0, lastMode;
+  function update(t, mode, audio, servedCount, orders) {
     if (mode !== lastMode) {
       lastMode = mode;
       start = t;
     }
-    if (collected && !wasCollected) taken = t;
-    wasCollected = collected;
-    const lift = collected ? Math.min(1, (t - taken) * 2.1) : 0;
-    cup.visible = lift < 1;
-    cup.position.set(-lift * 0.21, -0.521 + lift * 0.09, 0.636 + lift * 0.75);
-    cup.scale.setScalar(1 - lift ** 5);
     const pulse = 0.56 + 0.32 * Math.sin(t * (audio === 'speaking' ? 10 : 3));
     led.color.set(audio === 'listening' ? 0xb7ff94 : audio === 'speaking' ? 0xffe5a5 : 0xaa7542);
     glow.material.color.copy(led.color);
     glow.material.opacity = pulse;
-    const brewing = mode === 'preparation',
-      ready = mode === 'remerciement';
-
-    const fill = ready ? 1 : brewing ? T.MathUtils.clamp((t - start - 0.55) / 4.85, 0, 1) : 0;
-
-    const type = item?.type;
-    drink.color.set(
-      type === 'blanc'
-        ? 0xffdfa8
-        : type === 'cappuccino'
-          ? 0xe3b577
-          : item?.family === 'the'
-            ? 0x9e5914
-            : item?.milk
-              ? 0xaf6737
-              : 0x69300e,
-    );
-    if (item?.intensity === 'corsé') drink.color.multiplyScalar(0.58);
-    if (item?.intensity === 'doux') drink.color.lerp(new T.Color(0xcc8041), 0.25);
-    liquid.visible = fill > 0;
-    liquid.position.y = 0.034 + fill * (type === 'court' ? 0.055 : 0.097);
-    liquid.scale.x = liquid.scale.z = 0.81 + fill * 0.19;
-    stream.visible = brewing && t - start > 0.44 && fill < 1;
-    stream.scale.x = stream.scale.z = 1 + 0.09 * Math.sin(t * 35);
-    stream.scale.y = (0.343 - liquid.position.y) / 0.26;
-    stream.position.y = -0.179 - stream.scale.y * 0.13;
-    steam.forEach((s, i) => {
-      s.visible = fill > 0.4 && !collected;
-      const p = (t * 0.65 + i / steam.length) % 1;
-      s.position.set(Math.sin(i * 9 + t * 2) * 0.04, -0.37 + p * 0.173, 0.66);
-      s.scale.set(0.075 + p * 0.075, 0.11, 1);
-      s.material.opacity = 0.19 * Math.sin(Math.PI * p);
-    });
+    updateTerminal(t, mode, t - start);
+    servings.forEach((serve, index) => serve(t, t - start, mode, orders[index], index < servedCount));
   }
   return { root, update };
 }

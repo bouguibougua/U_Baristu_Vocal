@@ -59,10 +59,9 @@
   function render() {
     const mode = machine.mode;
     demonstration.dataset.mode = mode;
-    demonstration.classList.toggle(
-      'cup-collected',
-      mode === 'gobelet' || (mode === 'remerciement' && machine.retrieved),
-    );
+    demonstration.classList.toggle('double-order', machine.orders.length === 2);
+    demonstration.classList.toggle('first-collected', machine.servedCount > 0);
+    demonstration.classList.toggle('cup-collected', machine.retrieved);
     if (!immersive)
       $('mode').textContent =
         {
@@ -82,11 +81,10 @@
           assistance: 'Assistance',
           identiques: 'Choix des tasses',
           intensite: 'Intensité du café',
-          gobelet: 'Attente du deuxième gobelet',
         }[mode] || mode;
     if (immersive) {
       $('sensor').textContent = {
-        preparation: 'Préparation en cours', remerciement: 'Boisson prête', gobelet: 'Gobelet attendu'
+        preparation: 'Préparation en cours', remerciement: machine.remaining === 2 ? 'Deux boissons prêtes' : 'Boisson prête'
       }[mode] || 'Machine en veille';
       return;
     }
@@ -108,7 +106,7 @@
     $('accept').disabled = $('reject').disabled = mode !== 'paiement';
     $('fail').disabled = mode !== 'preparation';
     $('retrieve').disabled = mode !== 'remerciement' || machine.retrieved;
-    $('cup').hidden = $('cup').disabled = mode !== 'gobelet';
+    $('retrieveBoth').hidden = $('retrieveBoth').disabled = mode !== 'remerciement' || machine.remaining !== 2;
   }
 
   // La détection de présence autorise une conversation, jamais une écoute
@@ -136,7 +134,7 @@
   function armSilence() {
     clearTimeout(silenceTimer);
     silenceTimer = null;
-    if (!canListen() || speechInProgress || ['veille', 'gobelet'].includes(machine.mode)) return;
+    if (!canListen() || speechInProgress || machine.mode === 'veille') return;
     silenceTimer = setTimeout(() => {
       silenceTimer = null;
       if (!canListen() || speechInProgress) return;
@@ -144,7 +142,7 @@
       render();
       if (immersive && machine.mode === 'veille') view.leave();
       else if (!speaking) armSilence();
-    }, machine.mode === 'paiement' ? 45000 : 14000);
+    }, machine.mode === 'paiement' ? 45000 : machine.mode === 'approche' ? 10000 : 14000);
   }
 
   function resumeRecognition(delay = 240) {
@@ -435,11 +433,11 @@
     accept: () => machine.payment(true),
     reject: () => machine.payment(false),
     retrieve: () => machine.retrieve(),
+    retrieveBoth: () => machine.retrieve(true),
     fail: () => machine.failure(),
-    cup: () => machine.cup(),
   };
   function perform(id) {
-    if (speaking && ['leave', 'fail', 'accept', 'reject', 'cup', 'retrieve'].includes(id)) stopVoice();
+    if (speaking && ['leave', 'fail', 'accept', 'reject', 'retrieveBoth', 'retrieve'].includes(id)) stopVoice();
     controls[id]();
     render();
     armSilence();
@@ -464,21 +462,28 @@
       modifier: machine.basketEdit ? 'Dis « La première » ou « La deuxième ».' : 'Essaie « Change la boisson » ou « Deux sucres ».',
       paiement: 'Dis « Je paie » ou « Annule ». Aucun débit réel.',
       preparation: 'Attends que Petru te prévienne.',
-      remerciement: machine.retrieved ? 'Dis « Merci » ou demande une autre boisson.' : 'Dis « Je prends ma tasse ».',
-      gobelet: 'Dis « Gobelet en place ».',
+      remerciement: machine.retrieved ? 'Dis « Merci » ou demande une autre boisson.'
+        : machine.remaining === 2 ? 'Dis « Je prends mes deux tasses ».' : 'Dis « Je prends ma tasse ».',
       assistance: 'Réinitialise la visite depuis l’aide.',
     };
     prompt.textContent = machine.pending || machine.mode === 'identiques' ? 'Réponds « Oui » ou « Non ».' : examples[machine.mode] || '';
   }
 
-  function arrive() {
+  function arrive(guided) {
     visiting = true;
     $('heard').textContent = '';
     notice('');
     if (machine.mode === 'veille') {
       if (speaking) stopVoice();
-      perform('presence');
-    } else render();
+      if (guided) perform('presence');
+      else {
+        $('reply').textContent = '';
+        machine.presence();
+      }
+    } else {
+      render();
+      if (machine.mode === 'remerciement' && !speaking) machine.ask();
+    }
     if (!disabled) enableMicrophone();
     else status(speaking ? 'Petru parle' : 'Micro coupé · réactive-le en haut de l’écran', speaking);
   }

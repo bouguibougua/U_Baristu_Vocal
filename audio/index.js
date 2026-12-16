@@ -233,5 +233,10 @@ window.BaristuClips = {
   "chocolat au lait, avec trois sucres.": "petru-chocolat-au-lait-avec-trois-sucres",
   "chocolat blanc, avec trois sucres.": "petru-chocolat-blanc-avec-trois-sucres",
   "chocolat noir, avec trois sucres.": "petru-chocolat-noir-avec-trois-sucres",
-  "Signal d’écoute": "signal-ecoute"
+  "Signal d’écoute": "signal-ecoute",
+  "Eccu ! Tes deux boissons sont prêtes. Attention, c’est chaud !": "petru-deux-boissons-pretes",
+  "Dis « je prends mes deux tasses » pour les récupérer.": "petru-retrait-deux-tasses",
+  "Et voilà ! Il te reste une tasse à récupérer.": "petru-tasse-restante",
+  "Aò, n’oublie pas tes deux tasses !": "petru-rappel-deux-tasses",
+  "Le lecteur sans contact est prêt. Dis « je paie » pour simuler le paiement.": "petru-lecteur-pret"
 };

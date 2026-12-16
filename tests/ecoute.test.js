@@ -148,9 +148,11 @@ test('Seules les formules explicites déclenchent un événement simulé au bon 
   m.ready();
   assert.equal(serviceAction('Je prends ma tasse, merci.', m), 'retrieve');
   m.retrieve();
-  assert.equal(serviceAction('le gobelet est en place', m), 'cup');
-  m.cup();
   assert.equal(serviceAction('le gobelet est en place', m), null);
+  assert.equal(serviceAction('je prends mes deux tasses', m), null);
+  assert.equal(serviceAction('je prends ma tasse', m), 'retrieve');
+  m.retrieve();
+  assert.equal(serviceAction('je prends ma tasse', m), null);
 });
 
 test('Le vocabulaire privilégie la question courante et les variantes dictées', () => {
@@ -161,4 +163,32 @@ test('Le vocabulaire privilégie la question courante et les variantes dictées'
   assert.equal(dialogue('un cap ou chino sans sucre').machine.order.type, 'cappuccino');
   assert.equal(dialogue('un thé verre à la ne pita sans sucre').machine.order.type, 'nepita');
   assert.equal(dialogue('ca fait long sans lait avec deux sucres').machine.order.type, 'long');
+});
+
+test('Deux recettes dictées sans répéter café restent deux tasses distinctes', () => {
+  for (const phrases of [
+    ['deux cafés, un court et un long, les deux sans sucre'],
+    ['un café court et un long les deux sans sucre'],
+    ['deux cafés', 'un court et un long, les deux sans sucre'],
+  ]) {
+    const { machine } = dialogue(...phrases);
+    assert.deepEqual(machine.orders.map(order => order.type), ['court', 'long']);
+    assert.equal(machine.mode, 'confirmation');
+    assert.equal(machine.price(), '2,20');
+  }
+  const pair = dialogue('deux cafés identiques', 'long sans sucre').machine;
+  assert.equal(pair.mode, 'confirmation');
+  assert.equal(pair.price(), '2,40');
+});
+
+test('Doubler une commande impose une nouvelle confirmation et conserve les options', () => {
+  const { machine } = dialogue('un café long avec du lait avec deux sucres', 'oui', 'finalement j’en voudrais deux');
+  assert.equal(machine.mode, 'confirmation');
+  assert.equal(machine.paid, false);
+  assert.deepEqual(machine.orders[0], machine.orders[1]);
+  assert.equal(machine.orders[1].sugar, 2);
+  assert.equal(machine.price(), '2,40');
+  const single = dialogue('un café long sans sucre', 'finalement deux sucres').machine;
+  assert.equal(single.orders.length, 1);
+  assert.equal(single.order.sugar, 2);
 });
