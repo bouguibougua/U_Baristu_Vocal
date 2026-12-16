@@ -24,9 +24,23 @@
       </a>
     </header>
 
+    <section class="panel operator" aria-label="Régie de la visite">
+      <h2>Magicien d’Oz</h2>
+      <p>En binôme, ouvre la bergerie dans une fenêtre séparée. Le visiteur parle à Petru. Depuis cette régie, transcris ses mots après chaque signal. Le micro du visiteur reste coupé.</p>
+      <div class="operator-links">
+        <button id="openVisit">Ouvrir la visite en binôme</button>
+        <a href="output/pdf/U-Baristu.pdf" target="_blank" rel="noopener">Logigramme et script (PDF)</a>
+      </div>
+      <p id="monitor" role="status"></p>
+      <p id="basket"></p>
+      <form id="relay" hidden>
+        <input id="utterance" autocomplete="off" aria-label="Paroles du visiteur" placeholder="Paroles du visiteur…" required>
+        <button id="relaySend">Transmettre</button>
+      </form>
+    </section>
     <div class="demonstration" id="demonstration">
       <figure class="machine-visual" id="machine-visual" role="img"
-        aria-label="Machine à café murale vert mat, avec lecteur sans contact et niche en acier brossé. Sur la façade, « Aò, j’ai besoin d’un café ! »">
+        aria-label="Machine à café murale vert mat, avec haut-parleur et niche en acier brossé. Sur la façade, « Aò, j’ai besoin d’un café ! »">
       </figure>
 
       <section class="panel conversation" aria-label="Dialogue avec le barista">
@@ -38,7 +52,7 @@
             <div id="status" role="status">Micro désactivé</div>
           </div>
           <h2 id="reply" aria-live="polite">Bonghjornu, je te sers quelque chose ?</h2>
-          <p id="heard">Active le micro ou écris ta commande.</p>
+          <p id="heard">Active le micro pour parler à Petru.</p>
           <div class="buttons">
             <button id="mic">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></svg>
@@ -55,15 +69,7 @@
           </div>
           <p id="notice" role="status"></p>
         </div>
-        <form id="form">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3zM8 9h8m-8 4h5"/></svg>
-          <input id="text" placeholder="Un café long…" autocomplete="off" aria-label="Commande texte">
-          <button>Envoyer<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
-        </form>
-        <label class="voice-choice">
-          <span>Voix du barista</span>
-          <select id="voices"><option value="petru">Petru · Accent corse simulé</option></select>
-        </label>
+        <p id="prompt"></p>
       </section>
     </div>
 
@@ -117,9 +123,11 @@
   <script src="paroles.js"></script>
   <script src="engine.js"></script>
   <script src="ecoute.js"></script>
+  <script src="ecoute-locale.js"></script>
   <script src="audio/index.js"></script>
   <script src="voice.js"></script>
   <script src="machine.js"></script>
   <script src="app.js"></script>
+  <script src="regie.js"></script>
 </body>
 </html>

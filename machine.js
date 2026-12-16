@@ -12,10 +12,6 @@
           </div>
           <div class="machine-speaker"></div>
           <div class="machine-light"></div>
-          <div class="machine-reader">
-            <div class="reader-waves"><i></i><i></i><i></i><i></i></div>
-            <div class="reader-label">Sans contact</div>
-          </div>
           <div class="machine-bezel">
             <div class="machine-bay">
               <div class="machine-spout"></div>

@@ -107,3 +107,58 @@ test('Le navigateur compatible reçoit les mots de l’étape en cours', () => {
   assert.ok(!mock.phrases.some(item => item.phrase === 'chocolat noir'));
   assert.equal(configurePhrases({}, Phrase, 'cafe', false), false);
 });
+
+test('Une phrase en plusieurs fragments garde sa fin provisoire séparée', () => {
+  const { transcription } = require('../ecoute.js');
+  const m = dialogue('bonjour').machine;
+  const part = (transcript, isFinal) => Object.assign([{ transcript }], { isFinal });
+  const result = transcription([part('café cours', true), part('sans lait', true), part('deux sucres', false)], m);
+  assert.deepEqual(result, { final: 'café cours sans lait', draft: 'deux sucres' });
+  assert.equal(m.order.type, null);
+  const full = transcription([part(result.final, true), part('avec deux sucres', true)], m);
+  assert.equal(full.draft, '');
+  m.input(full.final);
+  assert.deepEqual(m.order, { family: 'cafe', type: 'court', milk: false, sugar: 2 });
+});
+
+test('Le lait, le sucre et l’intensité se corrigent sans perdre les choix précédents', () => {
+  const { machine: m } = dialogue('un café', 'long corsé', 'sans lait', 'avec deux sucres', 'finalement avec un sucre');
+  assert.equal(m.mode, 'confirmation');
+  assert.equal(m.order.intensity, 'corsé');
+  m.input('moins fort');
+  assert.equal(m.order.intensity, 'doux');
+  m.input('change l’intensité');
+  assert.equal(m.mode, 'intensite');
+  m.input('équilibré');
+  assert.deepEqual(m.order, { family: 'cafe', type: 'long', milk: false, sugar: 1, intensity: 'équilibré' });
+  assert.equal(m.mode, 'confirmation');
+  assert.equal(m.paid, false);
+});
+
+test('Seules les formules explicites déclenchent un événement simulé au bon moment', () => {
+  const { serviceAction } = require('../ecoute.js');
+  const { machine: m } = dialogue('un chocolat noir sans sucre et un café long avec lait avec deux sucres');
+  assert.equal(serviceAction('je paie', m), null);
+  m.input('oui');
+  for (const phrase of ['j’ai déjà payé', 'je ne paie pas', 'je paie mais non', 'je veux annuler', 'oui', 'je prends ma tasse'])
+    assert.equal(serviceAction(phrase, m), null, phrase);
+  assert.equal(serviceAction('Je paie.', m), 'accept');
+  m.payment(true);
+  assert.equal(serviceAction('Je prends ma tasse', m), null);
+  m.ready();
+  assert.equal(serviceAction('Je prends ma tasse, merci.', m), 'retrieve');
+  m.retrieve();
+  assert.equal(serviceAction('le gobelet est en place', m), 'cup');
+  m.cup();
+  assert.equal(serviceAction('le gobelet est en place', m), null);
+});
+
+test('Le vocabulaire privilégie la question courante et les variantes dictées', () => {
+  const { hints } = require('../paroles.js');
+  assert.ok(hints('paiement')[0].includes('paie'));
+  assert.ok(hints('lait')[0].includes('lait'));
+  assert.deepEqual(hints('sucre', true).slice(0, 2), ['oui', 'non']);
+  assert.equal(dialogue('un cap ou chino sans sucre').machine.order.type, 'cappuccino');
+  assert.equal(dialogue('un thé verre à la ne pita sans sucre').machine.order.type, 'nepita');
+  assert.equal(dialogue('ca fait long sans lait avec deux sucres').machine.order.type, 'long');
+});

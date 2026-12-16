@@ -74,3 +74,77 @@ test('Relances, choix, annulation et assistance', () => {
   const m = order('un chocolat blanc sans sucre', 'oui', m => m.payment(true), m => m.failure());
   assert.equal(m.mode, 'assistance');
 });
+
+test('Petru peut récapituler les 1 600 paires et tous les totaux sans changer de voix', () => {
+  const recipes = [];
+  for (const [type, recipe] of Object.entries(names)) {
+    const options = ['court', 'long'].includes(type) ? ['avec lait', 'sans lait'] : [''];
+    for (const milk of options) {
+      for (let count = 0; count <= maxSugar; count++) {
+        recipes.push(`un ${recipe} ${milk} ${count} sucres`);
+      }
+    }
+  }
+  assert.equal(recipes.length, 40);
+  for (const first of recipes) {
+    for (const second of recipes) {
+      const m = order(first + ' et ' + second, 'je confirme');
+      assert.equal(m.orders.length, 2);
+      assert.equal(m.mode, 'paiement', first + ' et ' + second);
+    }
+  }
+});
+
+test('Les précisions, les relances et le service de deux cafés ont leurs propres extraits', () => {
+  check('Signal d’écoute');
+  const m = order('deux cafés', 'non', 'court', 'avec du lait', 'trois sucres',
+    'long corsé sans lait sans sucre', 'modifier', 'la première', 'doux', 'oui');
+  assert.equal(m.mode, 'paiement');
+  assert.deepEqual(m.orders.map(o => o.intensity), ['doux', 'corsé']);
+  m.silence();
+  m.payment(true);
+  m.ready();
+  m.retrieve();
+  m.cup();
+  m.ready();
+  m.retrieve();
+  m.input('merci');
+  assert.equal(m.mode, 'veille');
+  order('un café', 'inconnu', 'incertain', 'court', 'du lait', '5 sucres', 'sans sucre', 'modifier', 'intensité', 'équilibré');
+});
+
+test('Un échec de lecture est retenté puis signalé sans appeler une autre voix', () => {
+  const notices = [], played = [];
+  let done = 0;
+  const sandbox = {
+    window: { BaristuClips: clips },
+    Audio: class {
+      play() {
+        played.push(this.src);
+        this.onerror(new Error('MP3 absent'));
+        return Promise.resolve();
+      }
+      pause() {}
+    },
+    setTimeout, clearTimeout
+  };
+  Object.defineProperty(sandbox.window, 'speechSynthesis', {
+    get() { assert.fail('La synthèse du navigateur ne doit jamais être utilisée.'); }
+  });
+  vm.runInNewContext(fs.readFileSync(path.join(audio, '../voice.js'), 'utf8'), sandbox);
+  const player = new sandbox.window.BaristuVoice(message => notices.push(message));
+  player.play(greeting, () => done++);
+  assert.deepEqual(played, Array(2).fill('audio/' + clips[greeting] + '.mp3'));
+  player.play('Réplique sans extrait', () => done++);
+  assert.equal(done, 2);
+  assert.equal(notices.length, 2);
+});
+
+test('Annuler une tasse ne valide pas la nouvelle recette encore incomplète de l’autre', () => {
+  const m = order('deux thés verts', 'un sucre', 'la deuxième', 'un café', 'annule la première');
+  assert.equal(m.mode, 'cafe');
+  assert.equal(m.orders.length, 1);
+  m.input('long sans lait sans sucre');
+  assert.equal(m.mode, 'confirmation');
+  assert.equal(m.order.type, 'long');
+});

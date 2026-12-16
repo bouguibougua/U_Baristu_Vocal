@@ -119,7 +119,7 @@
 
 .machine-speaker {
   position: absolute;
-  top: 33%;
+  top: 37%;
   left: 50%;
   width: 28%;
   display: grid;
@@ -137,7 +137,7 @@
 
 .machine-light {
   position: absolute;
-  top: 39.6%;
+  top: 44.6%;
   left: 50%;
   width: 2.2%;
   aspect-ratio: 1;
@@ -159,58 +159,6 @@
 }
 
 @keyframes machine-light-pulse { to { opacity: .48 } }
-
-.machine-reader {
-  position: absolute;
-  top: 40.2%;
-  right: 9.2%;
-  width: 17.4%;
-  height: 11.6%;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1.4cqw;
-  border: 1px solid #b1aa8d;
-  border-radius: 19% / 15%;
-  background: linear-gradient(142deg, #36392f, #171d18 65%, #1b221b);
-  box-shadow: inset 1px 1px 2px #b8c5a14a, 1px 3px 4px #101810cc;
-}
-
-[data-mode="paiement"] .machine-reader {
-  border-color: #fff1bd;
-  box-shadow: inset 0 0 6px #ebce9152, 0 0 10px 2px #ffdf97a8;
-}
-
-.reader-waves {
-  position: relative;
-  width: 60%;
-  aspect-ratio: 1;
-}
-
-.reader-waves i {
-  position: absolute;
-  top: 50%;
-  left: 6%;
-  width: var(--wave-size);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border: solid transparent;
-  border-width: max(1px, .53cqw);
-  border-right-color: #f5dfb8;
-  border-radius: 50%;
-}
-
-.reader-waves i:nth-child(1) { --wave-size: 46% }
-.reader-waves i:nth-child(2) { --wave-size: 78% }
-.reader-waves i:nth-child(3) { --wave-size: 110% }
-.reader-waves i:nth-child(4) { --wave-size: 142% }
-
-.reader-label {
-  font: 650 2.05cqw/1 system-ui, sans-serif;
-  letter-spacing: .025em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
 
 .machine-bezel {
   position: absolute;
@@ -332,7 +280,6 @@
 
 @media (max-width: 460px) {
   .machine-visual { aspect-ratio: 1.1 }
-  .reader-label { white-space: normal; text-align: center }
 }
 
 @media (prefers-reduced-motion: reduce) {

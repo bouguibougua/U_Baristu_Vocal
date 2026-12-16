@@ -1,0 +1,12 @@
+Reconnaissance locale du français
+---------------------------------
+vosk.js provient du paquet vosk-browser 0.0.8 de Ciaran O’Reilly.
+https://github.com/ccoreilly/vosk-browser
+https://registry.npmjs.org/vosk-browser/-/vosk-browser-0.0.8.tgz
+
+fr.tar.gz contient le modèle vosk-model-small-fr-0.22 d’Alpha Cephei.
+L’archive ZIP a été réemballée au format tar.gz dans un répertoire model/.
+https://alphacephei.com/vosk/models
+https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip
+
+Ces deux composants sont distribués sous licence Apache 2.0 (LICENSE.txt).

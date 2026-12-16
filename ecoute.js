@@ -31,6 +31,7 @@
       if (first.confidence > 0 && candidate.confidence > 0 && first.confidence - candidate.confidence > .24) continue;
       const transcript = candidate.transcript.trim();
       const parsed = paroles.parse(transcript, mode);
+      if (/\b(?:non|nan|pas|sans|ni|aucun|aucune|zero)\b/.test(parsed.text)) continue;
       if (parsed.yes || parsed.no || parsed.cancel || parsed.change || parsed.allergy || parsed.repeat || parsed.families.length > 1) continue;
 
       let relevant = false;
@@ -48,7 +49,37 @@
     return nearby.size === 1 ? nearby.values().next().value : primary;
   }
 
-  const ecoute = { configurePhrases, selectTranscript };
+  // Les résultats définitifs d’une même prise de parole s’ajoutent les uns
+  // aux autres. Les résultats provisoires changent au fil de la dictée.
+  function transcription(results, machine) {
+    const confirmed = [], interim = [];
+    for (const result of Array.from(results)) {
+      if (result.isFinal === false) {
+        const draft = result[0]?.transcript.trim();
+        if (draft) interim.push(draft);
+      } else {
+        const part = selectTranscript(result, machine);
+        if (part) confirmed.push(part);
+      }
+    }
+    return { final: confirmed.join(' '), draft: interim.join(' ') };
+  }
+
+  // Ces actions pilotent les capteurs de la démo, jamais un paiement réel.
+  // Seule une demande explicite, à l’étape attendue, les déclenche.
+  function serviceAction(raw, machine) {
+    const text = paroles.normalize(raw).replace(/ merci$/, '');
+    if (machine.mode === 'paiement' &&
+        /^(?:je (?:paie|paye|veux payer)|(?:simule|simuler|je simule) le paiement)$/.test(text)) return 'accept';
+    if (machine.mode === 'remerciement' && !machine.retrieved &&
+        /^(?:je (?:prends|prend|recupere)|prendre|recuperer) (?:ma|la|mon|le) (?:tasse|boisson|cafe|gobelet|chocolat|the)$/.test(text)) return 'retrieve';
+    if (machine.mode === 'gobelet' &&
+        /^(?:(?:le |un )?(?:nouveau )?gobelet (?:est )?en place|(?:un )?nouveau gobelet|la deuxieme tasse)$/.test(text)) return 'cup';
+    return null;
+  }
+
+  const ecoute = { configurePhrases, selectTranscript, transcription, serviceAction };
+
   if (typeof module !== 'undefined') module.exports = ecoute;
   else root.BaristuEcoute = ecoute;
 })(typeof window !== 'undefined' ? window : globalThis);

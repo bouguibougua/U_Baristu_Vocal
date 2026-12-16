@@ -10,9 +10,21 @@
   function normalize(raw) {
     return clean(raw)
       .replace(/\b(bonghjornu|bonghjornou|bongiornu|bongiorno|bondiornou|bondiorno|bon djornou|bonjour nous|bon jour)\b/g, 'bonjour')
-      .replace(/\b(ne pita|nepitha|napita|nepeta|l annee pita|la mer pita)\b/g, 'nepita')
-      .replace(/\b(mirte|myrrh|myrrte|mirt|myrt|myrtes)\b/g, 'myrte')
-      .replace(/\b(capucino|capuccino|cappucino|cappuchino)\b/g, 'cappuccino')
+      .replace(/\b(l annee pita|la mer pita|ne pita|nepitha|napita|nepeta|nep it a|n epita|ne pitta|nepitta)\b/g, 'nepita')
+      .replace(/\b(mirte|myrrh|myrrte|mirt|myrt|myrtes|mirthe|myrthe|mire te)\b/g, 'myrte')
+      .replace(/\b(capucino|capuccino|cappucino|cappuchino|capuchino|cap ou chino|capu chino|cappu ccino)\b/g, 'cappuccino')
+      .replace(/\bca fait (?=(?:cour|cours|court|long|l on)\b)/g, 'cafe ')
+      .replace(/\bavec les(?= (?:avec|sans) |$)/g, 'avec lait')
+      .replace(/\b(cafe|cafes) (?:cour|cours|coure|courre)\b/g, '$1 court')
+      .replace(/\bcafe (?:lon|lent|l on)\b/g, 'cafe long')
+      .replace(/\b(?:t es|tes|te|the) (?:verre|vers|vert|verte)\b/g, 'the vert')
+      .replace(/\b(?:t es|tes|te) noir\b/g, 'the noir')
+      .replace(/\b(?:sens|sang|cent|sent) (?:les|laid|lai)\b/g, 'sans lait')
+      .replace(/\b(?:sens|sang|cent) (?=(?:du |de )?(?:lait|sucres?)\b)/g, 'sans ')
+      .replace(/\b(?:sans|pas de) (?:le )?(?:les|laid|lai)\b/g, 'sans lait')
+      .replace(/\bavec (?:du )?(?:laid|lai)\b/g, 'avec lait')
+      .replace(/\bavec de sucres\b/g, 'avec deux sucres')
+      .replace(/\b(?:d eux|deu) sucres?\b/g, 'deux sucres')
       .replace(/\b(allonger|allongee)\b/g, 'allonge')
       .replace(/\b(espresso|express[o]?|expresso)\b/g, 'espresso')
       .replace(/\b(a i o|a o|ah oh|ay oh|a yo|aio|ajo)\b/g, 'ao')
@@ -26,7 +38,7 @@
   const switchWords = /\b(finalement|au final|plutot|remplace|change|changer|modifie|modifier)\b/;
   const compare = /\b(difference|quel choix|quelles differences|lequel)\b/;
   const menuQuestion = /\b(menu|que (?:tu )?(?:sers|sert|proposes)|qu est ce que tu (?:sers|proposes|as)|quoi comme|quels choix|qu est ce qu il y a)\b/;
-  const affirmative = /^(?:(?:oui|ouais|ok|okay|d accord|ca marche|c est (?:bien )?ca|c est bon(?: pour moi)?|j accepte|je (?:confirme|valide)|bien sur|parfait|vas y|exactement)(?: |$))+(?:merci)?$/;
+  const affirmative = /^(?:(?:oui|ouais|ok|okay|d accord|ca marche|c est (?:bien )?ca|c est bon(?: pour moi)?|j accepte|(?:je )?(?:confirme|valide)|bien sur|parfait|vas y|exactement)(?: |$))+(?:merci)?$/;
   const negative = /^(?:non|nan|pas du tout)(?: |$)/;
   const refusal = /^(?:(?:non|nan) )?(?:merci )?(?:annule|annuler|abandonne|au revoir|bonne journee|a prestu)(?: |$)|\bje (?:ne )?veux rien\b|\b(?:je )?veux annuler\b/;
   const countWords = { aucun: 0, zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10 };
@@ -87,9 +99,14 @@
   }
 
   function parse(raw, mode) {
-    const text = normalize(raw);
-    const milkFree = /\b(?:sans|pas de|pas du|depourvu de|ni|zero|aucun) (?:du |de )?lait\b|\bcafe (?:court |long )?noir\b/.test(text);
-    const milkAdded = /\b(avec (?:du |de |un peu de )?lait|un peu de lait|nuage de lait|cafe (?:court |long )?au lait)\b|^(?:je veux |je voudrais )?du lait(?: merci)?$|\bet du lait(?: merci)?$/.test(text);
+    let text = normalize(raw);
+    if (mode === 'cafe') text = text.replace(/^(?:(?:un|le) )?(cour|cours|coure)\b/, 'court');
+    if (mode === 'lait') text = text.replace(/^sans(?: merci)?$/, 'sans lait').replace(/^avec(?: merci)?$/, 'avec lait');
+    const light = /\b(?:doux|leger|moins fort|moins corse|pas trop fort|pas trop corse)\b/.test(text);
+    const strong = !light && !/\b(?:pas|parle plus) (?:fort|corse)\b/.test(text) && /\b(?:fort|corse|intense|serre)\b/.test(text);
+    const intensity = light ? 'doux' : strong ? 'corsé' : /\b(?:equilibre|normal|classique|standard)\b/.test(text) ? 'équilibré' : null;
+    const milkFree = /\b(?:sans|pas de|pas du|depourvu de|ni|zero|aucun) (?:du |de |le )?lait\b|\bcafe (?:court |long )?noir\b/.test(text);
+    const milkAdded = /\b(avec (?:du |de |le |un peu de )?lait|un peu de lait|nuage de lait|cafe (?:court |long )?au lait)\b|^(?:je veux |je voudrais )?du lait(?: merci)?$|\bet du lait(?: merci)?$/.test(text);
     const sugarFree = /\b(?:sans|pas (?:de|du)|ni|zero|aucun) (?:du |de )?sucres?\b/.test(text);
     const mentionedAmounts = [...text.matchAll(explicitSugar)].map(match => countWords[match[1]] ?? Number(match[1]));
     if (mode === 'sucre' || mode === 'quantite') {
@@ -101,7 +118,7 @@
     const unclearSugar = uniqueAmounts.length > 1 || negatedQuantity.test(text) || /\b(beaucoup|un peu) de sucre\b|\bbeaucoup\b/.test(text);
     const sugar = unclearSugar ? null : uniqueAmounts[0] ?? null;
     return {
-      text, families: families(text), yes: affirmative.test(text), no: negative.test(text),
+      text, intensity, families: families(text), yes: affirmative.test(text), no: negative.test(text),
       order: orderWords.test(text) || /^(?:(?:bonjour|ao|babin) )?(?:un|une|du|de la)\b/.test(text),
       change: switchWords.test(text),
       compare: compare.test(text), menu: menuQuestion.test(text),
@@ -129,21 +146,23 @@
       lait: [...milk, ...sugar],
       sucre: [...sugar, 'avec du sucre'],
       quantite: sugar,
-      cafe: recipes.slice(0, 5),
+      cafe: [...recipes.slice(0, 5), 'doux', 'équilibré', 'corsé'],
+      intensite: ['doux', 'équilibré', 'corsé', 'plus fort', 'moins fort'],
       the: ['Népita', 'myrte', 'thé vert', 'thé noir'],
       chocolat: recipes.slice(-3),
       confirmation: [...approval, ...milk, ...sugar, 'je veux modifier', 'la première', 'la deuxième'],
-      modifier: ['change la boisson', 'change le sucre', 'change le lait'],
-      paiement: ['j’ai déjà payé', 'combien', 'payer en espèces', 'payer avec mon téléphone'],
+      modifier: ['change la boisson', 'change le sucre', 'change le lait', 'change l’intensité', 'plus corsé'],
+      identiques: [...approval, 'les deux identiques'],
+      paiement: ['je paie', 'simuler le paiement', 'annule', 'combien', 'j’ai déjà payé'],
       preparation: ['c’est prêt', 'dépêche-toi'],
-      remerciement: ['grazie', 'merci', 'à prestu', 'autre boisson'],
+      remerciement: ['je prends ma tasse', 'je récupère ma boisson', 'merci', 'grazie', 'à prestu', 'autre boisson'],
       assistance: ['assistance'],
-      gobelet: ['où est ma deuxième tasse']
+      gobelet: ['gobelet en place', 'nouveau gobelet', 'la deuxième tasse']
     };
     return [...new Set([
-      'Aò', 'Bonghjornu', 'Népita', 'myrte',
-      ...(words[mode] || ['Aò, j’ai besoin d’un café', 'Aiò', 'Babin', ...recipes]),
-      'annule', 'répète', ...(pending ? approval : [])
+      ...(pending ? approval : []),
+      ...(words[mode] || [...recipes, 'doux', 'équilibré', 'corsé', ...milk, ...sugar, 'Aò', 'Bonghjornu', 'Aiò', 'Babin']),
+      'annule', 'répète'
     ])];
   }
 

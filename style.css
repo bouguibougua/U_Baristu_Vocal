@@ -16,7 +16,7 @@ body, h1, h2, p, figure { margin: 0 }
 main { max-width: 1240px; margin: auto; padding: 28px 30px }
 h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; color: var(--dark) }
 
-.masthead, .brand, .sectionhead, form, button, .buttons {
+.masthead, .brand, .sectionhead, button, .buttons {
   display: flex;
   align-items: center;
 }
@@ -104,8 +104,8 @@ h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; color
 .buttons { flex-wrap: wrap; gap: 9px; margin-top: 24px }
 .buttons button { padding: 10px 13px; min-height: 45px }
 
-button, input, select { font: inherit; color: inherit }
-button, select { cursor: pointer; border: 1px solid transparent; border-radius: 8px }
+button { font: inherit; color: inherit }
+button { cursor: pointer; border: 1px solid transparent; border-radius: 8px }
 button {
   justify-content: center;
   gap: 8px;
@@ -116,8 +116,8 @@ button {
   color: var(--paper);
   transition: background .18s, transform .18s;
 }
-button:disabled, select:disabled { opacity: .55; cursor: default }
-button svg, form svg, a svg {
+button:disabled { opacity: .55; cursor: default }
+button svg, a svg {
   width: 18px;
   height: 18px;
   stroke: currentColor;
@@ -132,37 +132,7 @@ button:enabled:hover { background: #3b5741 }
 button.secondary:enabled:hover { background: #ebede2 }
 button:enabled:active { transform: translateY(1px) }
 #preview:not(.playing) .interrupt, #preview.playing .listen { display: none }
-
-form {
-  margin-top: 23px;
-  padding: 4px;
-  gap: 8px;
-  border: 1px solid #d5d2c7;
-  border-radius: 9px;
-  background: #fffdf8;
-}
-form > svg { color: var(--muted); margin-left: 7px }
-input { flex: 1; background: transparent; min-width: 0; border: none; border-radius: 4px; padding: 8px 4px; font-size: 16px }
-input::placeholder { color: #6b7368 }
-form button { padding: 8px 12px; min-height: 37px; border-radius: 5px; font-size: 13px }
-form button svg { width: 14px }
-.voice-choice {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  margin-top: 17px;
-  color: var(--muted);
-  font-size: 12px;
-}
-select {
-  max-width: 100%;
-  background: #fffdf8;
-  border-color: #d5d2c7;
-  padding: 6px 9px;
-  color: var(--ink);
-  font-size: 13px;
-}
-
+#prompt { color: #805524; font-size: 15px; margin: 20px 0 0; line-height: 1.45 }
 .debug { margin-top: 20px; padding: 22px 26px 18px }
 #console { scroll-margin-top: 20px; font-size: 25px; letter-spacing: -.035em; line-height: 1.15 }
 .debug button { font-size: 13px; font-weight: 550; padding: 8px 11px; border-radius: 7px }
@@ -256,7 +226,7 @@ footer { text-align: center; margin: 24px 0 0 }
 }
 
 @media (max-width: 350px) {
-  .console-link svg, form button svg { display: none }
+  .console-link svg { display: none }
   .buttons button { width: 100% }
 }
 
@@ -264,3 +234,13 @@ footer { text-align: center; margin: 24px 0 0 }
   .orb.active i { animation: none }
   button, .progress.running div { transition: none }
 }
+
+.operator { padding: 22px 26px; margin-bottom: 20px; }
+.operator h2 { font-size: 24px; }
+.operator p:not(:empty) { max-width: 77ch; margin: 12px 0; line-height: 1.5; }
+#monitor { color: #355538; font-weight: 600; }
+#basket { color: #815725; }
+#relay:not([hidden]) { display: flex; flex-wrap: wrap; gap: 12px; }
+#utterance { flex: 1 1 240px; padding: 10px; font: inherit; border: 1px solid #bbb; border-radius: 8px; }
+.directing .demonstration, .directing .debug, .directing .console-link { display: none; }
+.operator-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .operator-links a { color: #355538; font-size: 15px; }

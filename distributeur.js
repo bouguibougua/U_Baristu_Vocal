@@ -52,7 +52,7 @@ function createDispenser(T) {
   box(1.158, 0.477, 0.338, 0.046, enamel, 0, -0.806, 0.589);
   box(1.152, 0.019, 0.329, 0.009, gold, 0, 1.116, 0.604);
   box(1.127, 0.014, 0.028, 0.005, gold, 0, -1.007, 0.757);
-  // Backlit sign and small optical sensor above the screen.
+  // Enseigne rétroéclairée.
   const sign = paint(1600, 352, (c, w, h) => {
     c.fillStyle = '#ffedc5';
     c.fillRect(0, 0, w, h);
@@ -81,155 +81,78 @@ function createDispenser(T) {
   });
   box(1.058, 0.257, 0.069, 0.032, gold, 0, 0.954, 0.75);
   plane(1.014, 0.221, basic({ map: sign }), 0, 0.954, 0.786);
-  // Dark glass control panel and vertical payment column.
-  box(1.055, 0.83, 0.078, 0.036, black, 0, 0.387, 0.746);
-  box(0.014, 0.742, 0.018, 0.006, steel, 0.257, 0.38, 0.783);
-  const drinks = [
-    ['Café court', '1,00 €', 'Un café court', '#471907'],
-    ['Café long', '1,20 €', 'Un café long', '#6a2f13'],
-    ['Cappuccino', '1,80 €', 'Un cappuccino', '#bf7643'],
-    ['Thé vert', '1,50 €', 'Un thé vert à la népita', '#9a991b'],
-    ['Thé noir', '1,50 €', 'Un thé noir au myrte', '#ad5915'],
-    ['Chocolat', '1,70 €', 'Un chocolat', '#773919'],
-  ];
-  const display = paint(1200, 1100, (c, w, h) => {
-    c.fillStyle = '#132b27';
-    c.fillRect(0, 0, w, h);
-    c.textAlign = 'center';
-    c.fillStyle = '#ffe1a3';
-    c.font = 'bold 63px Arial';
-    c.fillText('Choisis ta boisson', 600, 94);
-    drinks.forEach(([name, price, command, color], i) => {
-      const x = 200 + (i % 3) * 400,
-        y = 149 + Math.floor(i / 3) * 465;
+  // Décor fixe sur la tôle émaillée, sans dalle ni commandes en façade.
+  const illustration = paint(1500, 695, (c, w, h) => {
+    const ink = '#ffedca', brass = '#edbb76';
+    c.lineJoin = c.lineCap = 'round';
+    function stroke(path, color, width) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke(new Path2D(path));
+    }
+    function fill(path, color) {
+      c.fillStyle = color;
+      c.fill(new Path2D(path));
+    }
+    // Les pentes du maquis encadrent la tasse.
+    stroke('M33 451L202 274L269 316L386 170L542 350L627 292L727 430L859 347L968 198L1084 278L1163 117L1465 451', brass, 8);
+    fill('M190 305L270 322L390 174L350 298L402 260L363 370L267 352L227 365Z', brass);
+    fill('M972 199L1084 274L1164 117L1221 234L1170 197L1115 332L1070 306L985 347Z', brass);
+    c.beginPath();
+    c.arc(510, 149, 49, 0, pi * 2);
+    c.fillStyle = brass;
+    c.fill();
+    for (let i = 0; i < 4; i++) {
+      const y = 446 + i * 32;
+      stroke('M34 ' + y + ' Q217 ' + (y - 115 + i * 32) + ' 459 ' + (y + 22) +
+        ' T856 ' + y + ' Q1137 ' + (y - 131 + i * 28) + ' 1466 ' + y, brass, 6);
+    }
+    c.clearRect(419, 332, 634, 272);
+    stroke('M945 392 C1106 330 1082 539 894 522', ink, 30);
+    fill('M492 343 H972 Q951 559 816 579 H648 Q520 554 492 343Z', ink);
+    stroke('M398 587 Q715 656 1091 587', ink, 22);
+    c.fillStyle = '#482714';
+    c.beginPath();
+    c.ellipse(732, 343, 240, 26, 0, 0, pi * 2);
+    c.fill();
+    c.strokeStyle = ink;
+    c.lineWidth = 12;
+    c.stroke();
+    for (const [x, y] of [[624, 145], [730, 42], [832, 110]]) {
       c.save();
-      c.translate(x, y);
-      const g = c.createLinearGradient(0, 0, 0, 432);
-      g.addColorStop(0, '#42665a');
-      g.addColorStop(1, '#22453b');
-      c.beginPath();
-      c.roundRect(-184, 0, 368, 427, 25);
-      c.fillStyle = g;
-      c.fill();
-      c.strokeStyle = '#75927d';
-      c.lineWidth = 2;
-      c.stroke();
-      c.save();
-      c.translate(-13, 174);
-      if (i === 0) c.scale(0.82, 0.82);
-      c.fillStyle = '#142d26';
-      c.beginPath();
-      c.ellipse(0, 79, 132, 22, 0, 0, pi * 2);
-      c.fill();
-      c.lineWidth = 19;
-      c.strokeStyle = '#fff0ce';
-      c.beginPath();
-      c.arc(103, -9, 41, -2, 1.96);
-      c.stroke();
-      const shade = c.createLinearGradient(-109, 0, 107, 0);
-      shade.addColorStop(0, '#ddc198');
-      shade.addColorStop(0.52, '#fff9e2');
-      shade.addColorStop(1, '#c09873');
-      c.fillStyle = shade;
-      c.beginPath();
-      c.moveTo(-109, -69);
-      c.lineTo(109, -69);
-      c.bezierCurveTo(104, 75, 48, 78, 0, 78);
-      c.bezierCurveTo(-48, 78, -104, 75, -109, -69);
-      c.fill();
-      for (const [a, b, col] of [
-        [109, 35, '#fff8df'],
-        [98, 27, color],
-      ]) {
-        c.beginPath();
-        c.ellipse(0, -69, a, b, 0, 0, pi * 2);
-        c.fillStyle = col;
-        c.fill();
-      }
-      if (i === 2) {
-        c.fillStyle = '#ffefc8';
-        c.font = '60px Georgia';
-        c.fillText('♥', 0, -52);
-      }
-      c.strokeStyle = '#fff2d6ad';
-      c.lineWidth = 5;
-      for (let j = -1; j < 2; j++) {
-        c.beginPath();
-        c.moveTo(j * 37, -115);
-        c.quadraticCurveTo(j * 37 + 18, -128, j * 37, -141);
-        c.stroke();
-      }
+      c.translate(x, 274);
+      c.scale(1, (274 - y) / 230);
+      stroke('M0 0 C87 -99 -87 -131 0 -230', ink, 19);
       c.restore();
-      c.fillStyle = '#fff8e6';
-      c.font = 'bold 53px Arial';
-      c.fillText(name, 0, 325, 332);
-      c.fillStyle = '#ffce7e';
-      c.font = 'bold 48px Arial';
-      c.fillText(price, 0, 388);
-      c.restore();
-    });
+    }
   });
-  const screen = plane(0.702, 0.637, basic({ map: display }), -0.133, 0.37, 0.79);
-  box(0.723, 0.655, 0.018, 0.008, dark, -0.133, 0.37, 0.779);
-  // Preserve the menu between orders and show the actual state on the machine.
-  const ticket = paint(600, 550, () => {});
-  const ticketCtx = ticket.image.getContext('2d');
-  let lastTicket = '';
-  function updateScreen(mode, price, fill, collected) {
-    const percent = Math.round(fill * 100);
-    const key = [mode, price, percent, collected].join('/');
-    if (key === lastTicket) return;
-    lastTicket = key;
-    if (!['paiement', 'preparation', 'remerciement', 'gobelet'].includes(mode)) {
-      screen.material.map = display;
-      return;
+  plane(0.959, 0.444, basic({ map: illustration, transparent: true }), 0, 0.529, 0.763);
+  // Haut-parleur à lames métalliques et grille tissée en retrait.
+  box(0.85, 0.212, 0.028, 0.031, gold, 0, 0.154, 0.763);
+  box(0.824, 0.188, 0.03, 0.023, rubber, 0, 0.154, 0.769);
+  const weave = paint(1152, 236, (ctx, w, h) => {
+    ctx.fillStyle = '#282727';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#090d0d';
+    for (let j = 0; j < h; j += 8) {
+      for (let i = j % 16 ? 0 : 4; i < w; i += 8) {
+        ctx.beginPath();
+        ctx.arc(i, j, 3, 0, 2 * pi);
+        ctx.fill();
+      }
     }
-    const c = ticketCtx;
-    c.fillStyle = '#132b27';
-    c.fillRect(0, 0, 600, 550);
-    c.textAlign = 'center';
-    c.fillStyle = '#ffdc95';
-    c.font = 'bold 30px Arial';
-    c.fillText('U   B A R I S T U', 300, 76);
-    const [line, value, detail] = {
-      paiement: ['Paiement simulé', price + ' €', 'Touchez le lecteur  →'],
-      preparation: ['Préparation', percent + ' %', 'Votre boisson arrive'],
-      remerciement: collected
-        ? ['À prestu !', 'Merci', 'Bonne dégustation']
-        : ['C’est prêt !', '↓', 'Prenez votre gobelet'],
-      gobelet: ['Deuxième boisson', '↓', 'Placez le gobelet'],
-    }[mode];
-    c.fillStyle = '#fff7e6';
-    c.font = 'bold 48px Georgia';
-    c.fillText(line, 300, 182, 551);
-    c.fillStyle = '#ffe1a3';
-    c.font = 'bold 102px Arial';
-    c.fillText(value, 300, 321, 545);
-    c.fillStyle = '#436554';
-    c.fillRect(60, 384, 480, 12);
-    if (mode === 'preparation') {
-      c.fillStyle = '#ffce7e';
-      c.fillRect(60, 384, 480 * fill, 12);
-    }
-    c.fillStyle = '#fff7e6';
-    c.font = 'bold 39px Arial';
-    c.fillText(detail, 300, 477, 567);
-    ticket.needsUpdate = true;
-    screen.material.map = ticket;
+  });
+  plane(0.788, 0.16, basic({ map: weave }), 0, 0.154, 0.785);
+  for (let j = -3; j <= 3; j++) {
+    box(0.79 - 0.003 * j ** 2, 0.008, 0.013, 0.004, gold, 0, 0.154 + 0.022 * j, 0.789);
   }
-  function selection(ray) {
-    const uv = ray.intersectObject(screen)[0]?.uv;
-    if (!uv) return;
-    const row = ((1 - uv.y) * 1100 - 149) / 465;
-    if (row < 0 || row >= 2 || row % 1 > 0.928) return;
-    return drinks[Math.floor(row) * 3 + Math.min(2, Math.floor(uv.x * 3))][2];
-  }
-  disc(0.029, 0.016, steel, -0.132, 0.745, 0.79);
-  disc(0.024, 0.012, rubber, -0.132, 0.745, 0.802);
-  const lens = add(new T.SphereGeometry(0.017, 20, 12), surface(0x17221e, 0.48, 0.12), -0.132, 0.745, 0.806);
-  lens.scale.z = 0.53;
+  for (let i = -3; i <= 3; i++)
+    box(0.008, 0.153, 0.006, 0.002, black, 0.108 * i, 0.154, 0.786);
+  // Capteur de proximité affleurant sous l’enseigne et témoin d’écoute.
+  box(0.12, 0.027, 0.006, 0.003, rubber, 0, 0.78, 0.762);
+  disc(0.009, 0.004, black, -0.044, 0.78, 0.766);
   const led = basic({ color: 0xffe98a });
-  disc(0.012, 0.008, led, -0.075, 0.744, 0.8);
+  box(0.075, 0.009, 0.004, 0.002, led, 0.009, 0.78, 0.767);
   const glowMap = paint(128, 128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, '#fff');
@@ -239,39 +162,10 @@ function createDispenser(T) {
     c.fillRect(0, 0, 128, 128);
   });
   const glow = plane(
-    0.088,
-    0.088,
+    0.187, 0.085,
     basic({ map: glowMap, blending: T.AdditiveBlending, transparent: true, depthWrite: false }),
-    -0.075,
-    0.744,
-    0.807,
+    0.009, 0.78, 0.771,
   );
-  const nfc = paint(256, 256, (c) => {
-    c.strokeStyle = '#fff6d8';
-    c.lineWidth = 10;
-    c.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      c.beginPath();
-      c.arc(47, 104, 43 + i * 34, -0.53, 0.53);
-      c.stroke();
-    }
-    c.fillStyle = '#fff6d8';
-    c.font = 'bold 23px Arial';
-    c.textAlign = 'center';
-    c.fillText('SANS CONTACT', 128, 223);
-  });
-  const readerRim = surface(0xcd9f54, 0.73, 0.291);
-  const reader = box(0.198, 0.228, 0.066, 0.028, readerRim, 0.388, 0.411, 0.811);
-  box(0.178, 0.206, 0.048, 0.022, black, 0.388, 0.411, 0.834);
-  plane(0.159, 0.159, basic({ map: nfc, transparent: true }), 0.388, 0.422, 0.859);
-  const stripe = basic({ color: 0x9aaa85 });
-  box(0.088, 0.007, 0.003, 0.001, stripe, 0.388, 0.328, 0.861);
-  for (let i = 0; i < 6; i++) box(0.147, 0.01, 0.011, 0.004, steel, 0.388, 0.607 + i * 0.022, 0.788);
-  // Speaker grille, keyed service lock and retrieval flap.
-  for (let j = 0; j < 4; j++)
-    for (let i = 0; i < 8; i++) disc(0.006, 0.008, rubber, 0.323 + i * 0.018, 0.162 + j * 0.021, 0.786);
-  disc(0.033, 0.023, steel, 0.388, 0.076, 0.801);
-  box(0.006, 0.032, 0.006, 0.003, black, 0.388, 0.076, 0.815);
   // The frame is made of four rails to leave the centre open.
   const bayMap = paint(768, 540, (c, w, h) => {
     const g = c.createRadialGradient(364, 90, 18, 384, 145, 440);
@@ -383,7 +277,7 @@ function createDispenser(T) {
     lastMode,
     wasCollected = false,
     taken = 0;
-  function update(t, mode, audio, collected, item, price) {
+  function update(t, mode, audio, collected, item) {
     if (mode !== lastMode) {
       lastMode = mode;
       start = t;
@@ -395,18 +289,14 @@ function createDispenser(T) {
     cup.position.set(-lift * 0.21, -0.521 + lift * 0.09, 0.636 + lift * 0.75);
     cup.scale.setScalar(1 - lift ** 5);
     const pulse = 0.56 + 0.32 * Math.sin(t * (audio === 'speaking' ? 10 : 3));
-    const pay = mode === 'paiement';
-    led.color.set(mode === 'veille' ? 0xffc478 : audio === 'speaking' ? 0xffe5a5 : 0xb7ff94);
+    led.color.set(audio === 'listening' ? 0xb7ff94 : audio === 'speaking' ? 0xffe5a5 : 0xaa7542);
     glow.material.color.copy(led.color);
     glow.material.opacity = pulse;
-    readerRim.emissive.set(pay ? 0xffbe5b : 0);
-    readerRim.emissiveIntensity = pulse;
-    stripe.color.set(pay ? 0xafff97 : 0x899277);
     const brewing = mode === 'preparation',
       ready = mode === 'remerciement';
 
     const fill = ready ? 1 : brewing ? T.MathUtils.clamp((t - start - 0.55) / 4.85, 0, 1) : 0;
-    updateScreen(mode, price, fill, collected);
+
     const type = item?.type;
     drink.color.set(
       type === 'blanc'
@@ -419,6 +309,8 @@ function createDispenser(T) {
               ? 0xaf6737
               : 0x69300e,
     );
+    if (item?.intensity === 'corsé') drink.color.multiplyScalar(0.58);
+    if (item?.intensity === 'doux') drink.color.lerp(new T.Color(0xcc8041), 0.25);
     liquid.visible = fill > 0;
     liquid.position.y = 0.034 + fill * (type === 'court' ? 0.055 : 0.097);
     liquid.scale.x = liquid.scale.z = 0.81 + fill * 0.19;
@@ -434,5 +326,5 @@ function createDispenser(T) {
       s.material.opacity = 0.19 * Math.sin(Math.PI * p);
     });
   }
-  return { root, update, reader, cup, selection };
+  return { root, update };
 }

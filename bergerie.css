@@ -49,9 +49,7 @@ main {
     linear-gradient(to bottom, #110c06a8, transparent 21%, transparent 67%, #100c079c 95%, #100c07bf),
     radial-gradient(ellipse at center, transparent 44%, #1d11062e 77%, #13090075);
 }
-button,
-input,
-select {
+button {
   font: inherit;
   color: inherit;
   border: none;
@@ -59,8 +57,7 @@ select {
   min-width: 0;
 }
 button,
-a,
-select {
+a {
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -91,7 +88,6 @@ button:active {
   transform: scale(0.97);
 }
 button:focus-visible,
-select:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
@@ -151,7 +147,6 @@ nav {
   border-radius: 50%;
 }
 .round:hover,
-#choices button:hover,
 .links button:hover {
   background: #584d3bf2;
   border-color: var(--cream);
@@ -256,76 +251,54 @@ dialog,
 }
 #conversation {
   position: absolute;
-  right: 6%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(42%, 470px);
-  max-height: calc(100% - 190px);
-  animation: appear 0.38s ease-out;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(94%, 680px, calc(100% - 340px));
+  max-height: 34%;
+  text-align: center;
+  padding: 14px 20px;
+  border-radius: 18px;
 }
-@keyframes appear {
-  from {
-    opacity: 0;
-    margin-right: -14px;
-  }
+main:not(.subtitles):not(.issue) #conversation,
+main:not(.subtitles):not(.audio-error) #reply,
+main:not(.subtitles) #heard,
+main:not(.subtitles) #soundState {
+  display: none;
 }
+.captions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 15px;
+}
+#captions { accent-color: #b6ed87; width: 18px; height: 18px; }
 .topline,
 .links {
   justify-content: space-between;
 }
-.topline button,
-form button {
+.topline button {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
 }
-.topline button:hover,
-form button:hover {
+.topline button:hover {
   background: #fff2d829;
 }
-#detected {
-  color: #d2e8ad;
-}
-#detected:before {
-  background: #b6ed87;
-  box-shadow: 0 0 10px #b6ed8755;
-}
 #reply {
-  font-size: clamp(24px, 2.3vw, 34px);
-  line-height: 1.16;
-  letter-spacing: -0.025em;
-  margin: 17px 0 23px;
+  font-family: inherit;
+  font-size: clamp(16px, 1.48vw, 21px);
+  line-height: 1.3;
   text-wrap: pretty;
+  margin-bottom: 7px;
 }
-#reply.long {
-  font-size: clamp(20px, 1.65vw, 26px);
-}
-#choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#choices button,
 .links button {
   border-radius: 26px;
   background: #fff2d810;
   border: 1px solid #fff2d857;
   padding: 11px 17px;
   font-size: 15px;
-}
-#choices .action {
-  background: var(--cream);
-  color: #322617;
-  border-color: transparent;
-}
-#choices .action:hover {
-  background: var(--gold);
-}
-.talk {
-  margin-top: 24px;
-  border-top: 1px solid #fff2d82e;
-  padding-top: 20px;
 }
 #heard,
 #notice,
@@ -339,44 +312,27 @@ small {
   margin-bottom: 10px;
 }
 #notice:not(:empty) {
-  margin-top: 9px;
+  font-size: 15px;
 }
-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #0003;
-  border: 1px solid #fff2d83d;
-  padding: 6px 12px 6px 6px;
-  border-radius: 30px;
-}
-form:focus-within {
-  border-color: var(--cream);
-}
-input {
-  flex: 1;
-  outline: 0;
-  font-size: 16px;
-}
-input::placeholder {
-  color: #c6beae;
-}
-form .round {
-  background: var(--cream);
-  color: #29231b;
-  width: 42px;
-  height: 42px;
-}
-form .round:hover {
-  background: var(--gold);
-}
-#stop {
-  background: #bfea9b;
+#stop { color: #ceebb0; }
+#mic { color: #ffc499; }
+.near #lock { display: none; }
+[data-audio="listening"] #stop {
+  background: #244535ed;
+  border-color: #b6ed87;
 }
 #soundState {
   justify-content: center;
-  margin-top: 12px;
-  gap: 9px;
+  gap: 10px;
+  color: var(--cream);
+  font-size: 15px;
+  font-weight: 600;
+}
+[data-audio="listening"] #soundState {
+  color: #c5eca2;
+}
+[data-audio="listening"] #orb i {
+  background: currentColor;
 }
 #orb {
   display: flex;
@@ -409,41 +365,6 @@ form .round:hover {
     height: 15px;
   }
 }
-#receipt {
-  margin-bottom: 18px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #e5dcc9;
-}
-#receipt strong {
-  display: block;
-  color: var(--gold);
-  margin-top: 6px;
-}
-#order::first-letter {
-  text-transform: uppercase;
-}
-.order-items {
-  padding-left: 17px;
-  margin: 0;
-}
-#progress {
-  height: 5px;
-  border-radius: 10px;
-  background: #fff2d833;
-  overflow: hidden;
-}
-.running div {
-  background: var(--gold);
-  height: 100%;
-  transform-origin: left;
-  animation: brew 6s linear both;
-}
-@keyframes brew {
-  from {
-    transform: scaleX(0);
-  }
-}
 #back {
   position: absolute;
   bottom: var(--pad);
@@ -464,21 +385,11 @@ dialog::backdrop {
   backdrop-filter: blur(6px);
 }
 dialog p,
-dialog label,
 .links {
   margin: 17px 0 0;
 }
 dialog p:last-of-type {
   margin-bottom: 12px;
-}
-dialog label {
-  display: grid;
-  gap: 6px;
-}
-select {
-  background: #403d31;
-  border-radius: 8px;
-  padding: 10px;
 }
 a {
   color: inherit;
@@ -497,8 +408,14 @@ a {
     justify-content: center;
   }
   #conversation {
-    width: 46%;
-    right: 3%;
+    width: calc(100% - 26px);
+    bottom: 12px;
+  }
+  #back {
+    top: calc(var(--pad) + 60px);
+    bottom: auto;
+    height: 38px;
+    padding: 0 13px;
   }
   .logo svg {
     width: 54px;
@@ -525,40 +442,9 @@ a {
   }
 }
 @media (max-aspect-ratio: 9/10), (max-width: 640px) and (orientation: portrait) {
-  #conversation {
-    inset: auto 12px calc(12px + env(safe-area-inset-bottom));
-    max-height: 48%;
-    width: auto;
-    transform: none;
-    padding: 17px;
-    border-radius: 21px;
-  }
-  #reply {
-    font-size: 22px;
-    margin: 7px 0 14px;
-  }
-  #back,
-  .primary kbd {
-    display: none;
-  }
-  .talk {
-    margin-top: 14px;
-    padding-top: 13px;
-  }
-  #soundState {
-    margin-top: 7px;
-  }
-  #choices button {
-    padding: 9px 13px;
-    font-size: 14px;
-  }
-  #soundState,
-  #heard {
-    font-size: 12px;
-  }
-  #receipt {
-    margin-bottom: 12px;
-  }
+  .primary kbd { display: none; }
+  #conversation { padding: 12px; }
+  #soundState, #heard { font-size: 12px; }
   .primary {
     padding: 0 25px;
     height: 52px;
@@ -571,19 +457,7 @@ a {
   main.near .logo {
     visibility: hidden;
   }
-  #conversation {
-    max-height: calc(100% - 80px);
-    top: calc(50% + 28px);
-    padding: 15px;
-  }
-  #reply {
-    margin: 6px 0 10px;
-    font-size: 20px;
-  }
-  .talk {
-    margin-top: 12px;
-    padding-top: 10px;
-  }
+  #conversation { padding: 8px; }
   .primary {
     height: 44px;
   }

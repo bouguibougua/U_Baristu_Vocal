@@ -25,10 +25,10 @@
     the: 'Le vert à la népita est frais et mentholé, le noir au myrte plus intense.',
     chocolat: 'Au lait pour la douceur, blanc pour un goût plus sucré, noir pour un cacao plus intense.'
   };
-  const greeting = 'Bonghjornu ! Je te sers un café, un thé ou un chocolat chaud ?';
+  const greeting = 'Bonghjornu ! Un café, un thé ou un chocolat chaud ? Parle après le signal.';
   const recapStart = 'Bon, on récapitule avant que tu changes d’avis.';
-  const recapEnd = 'Tu confirmes ?';
-  const chime = 'Bip de validation';
+  const recapEnd = 'Tu confirmes ou tu veux modifier ?';
+  const intensityLines = { doux: 'Intensité douce.', 'équilibré': 'Intensité équilibrée.', 'corsé': 'Intensité corsée.' };
   const sugarLines = {
     1: 'Ça marche, je te mets 1 sucre.',
     2: 'Ça marche, je te mets 2 sucres.',
@@ -36,22 +36,23 @@
   };
   const noStock = 'È bè, j’ai pas ça en réserve !';
   const maxSugarLine = 'Aò, tu prépares des canistrelli ou quoi ? Trois maximum !';
-  const waitPayment = 'Tu cherches ta carte ou tu attends que je t’invite ?';
+  const waitPayment = 'Pour simuler le paiement, dis « je paie » ou « annule ».';
   const preparationLine = 'Perfettu, c’est payé ! Patience, même le maquis ne pousse pas en cinq secondes !';
   const preparationWait = 'Tranquillu ! Profites-en pour admirer le paysage.';
   const readyLine = 'Eccu ! Ta boisson est prête, attention, c’est chaud ! Régale-toi !';
   const questions = {
     approche: 'J’ai du café, du thé ou du chocolat chaud. Qu’est-ce qu’il te faut ?',
-    cafe: 'Il te faudrait quoi comme café : court, long ou cappuccino ?',
+    cafe: 'Un café court, un long ou un cappuccino ? Tu peux aussi préciser si tu le veux doux ou corsé.',
+    intensite: 'Ton café, tu le préfères doux, équilibré ou corsé ?',
     identiques: 'Tu veux les deux boissons identiques ?',
     the: 'Tu veux un thé vert à la népita ou un thé noir au myrte ?',
     chocolat: 'Tu veux un chocolat au lait, blanc ou noir ?',
     lait: 'Tu le veux avec ou sans lait ?',
     sucre: 'Tu veux du sucre ? Un, deux, trois ou pas du tout ?',
     quantite: 'Un, deux ou trois sucres ?',
-    modifier: 'On change quoi : la boisson, le lait ou le sucre ?',
-    paiement: 'Approche ta carte du lecteur.',
-    gobelet: 'Place un nouveau gobelet pour la deuxième boisson.',
+    modifier: 'Qu’est-ce que tu veux changer ? La boisson, le lait, le sucre ou l’intensité du café ?',
+    paiement: 'Dis « je paie » pour simuler le paiement.',
+    gobelet: 'Pour la deuxième boisson, dis « gobelet en place ».',
     remerciement: 'Tu veux autre chose ?'
   };
   const chocolateQuestion = 'Sans sucre ajouté, ça te va ?';
@@ -105,10 +106,16 @@
       else if (this.basketEdit) this.say('Quelle tasse tu veux modifier, la première ou la deuxième ?');
       else if (this.mode === 'confirmation') {
         const parts = this.orders.map(item => this.itemSummary(item));
-        if (parts.length === 1) return this.say(`Alors, ${parts[0]}. C’est bien ça ?`);
-        this.say(`Bon, on récapitule avant que tu changes d’avis : ${parts.join(' et ')}. Tu confirmes ?`,
-          [recapStart, ...parts.map(part => part + '.'), recapEnd]);
+        if (parts.length === 1 && !this.order.intensity) return this.say(`Alors, ${parts[0]}. C’est bien ça ?`);
+        const clips = this.orders.flatMap(item => {
+          const { intensity, ...recipe } = item;
+          const name = this.itemSummary(recipe) + '.';
+          return intensity ? [name, intensityLines[intensity]] : [name];
+        });
+        this.say(`${recapStart} ${parts.join(' et ')}. ${recapEnd}`,
+          [recapStart, ...clips, recapEnd]);
       }
+      else if (this.mode === 'remerciement' && !this.retrieved) this.say('Dis « je prends ma tasse » pour la récupérer.');
       else if (this.mode === 'sucre' && this.chocolateDefault) this.say(chocolateQuestion);
       else if (this.mode === 'cafe' && this.order.milk === false) this.say('Sans lait, tu préfères un café court ou long ?');
       else this.say(questions[this.mode] || 'Tu peux répéter ?');
@@ -139,7 +146,7 @@
 
     itemSummary(item) {
       const { family, type, milk, sugar } = item;
-      return [names[type] || menus[family]?.name, milk === null ? null : milk ? 'avec lait' : 'sans lait', quantities[sugar]]
+      return [names[type] || menus[family]?.name, item.intensity, milk === null ? null : milk ? 'avec lait' : 'sans lait', quantities[sugar]]
         .filter(Boolean).join(', ');
     }
 
@@ -236,11 +243,16 @@
         return;
       }
 
-      this.cart[this.currentItem] = this.snapshot(this.cart[this.currentItem].mode);
+      // Si une tasse change de recette pendant la correction, sa nouvelle
+      // question reste prioritaire, même si l’autre tasse est annulée.
+      const currentMode = ['modifier', 'identiques', 'paiement'].includes(this.mode)
+        ? this.cart[this.currentItem].mode : this.mode;
+      this.cart[this.currentItem] = this.snapshot(currentMode);
       const index = first ? 0 : 1;
       if (speech.cancel) {
         const kept = this.cart[1 - index];
         this.cart = this.basketEdit = null;
+        this.editingItem = false;
         this.currentItem = 0;
         this.identicalCups = false;
         this.useDraft(kept);
@@ -248,14 +260,14 @@
         return;
       }
 
-      const itemRequest = speech.sugar !== null || speech.milk !== null || families.length || /\b(lait|sucre|boisson)\b/.test(text)
+      const itemRequest = speech.intensity || speech.sugar !== null || speech.milk !== null || families.length || /\b(lait|sucre|boisson|intensite)\b/.test(text)
         ? speech : this.basketEdit?.speech;
       this.basketEdit = null;
       this.identicalCups = false;
       this.editingItem = true;
       this.currentItem = index;
       this.useDraft(this.cart[index], itemRequest ? 'modifier' : 'confirmation');
-      if (itemRequest && (itemRequest.sugar !== null || itemRequest.milk !== null || itemRequest.families.length || /\b(lait|sucre|boisson)\b/.test(itemRequest.text))) {
+      if (itemRequest && (itemRequest.intensity || itemRequest.sugar !== null || itemRequest.milk !== null || itemRequest.families.length || /\b(lait|sucre|boisson|intensite)\b/.test(itemRequest.text))) {
         this.modify(itemRequest, itemRequest.families[0]);
       } else {
         this.go('modifier');
@@ -279,6 +291,7 @@
     }
 
     storeOptions(speech) {
+      if (speech.intensity && this.order.family === 'cafe') this.order.intensity = speech.intensity;
       if (speech.milk !== null) this.order.milk = speech.milk;
       if (speech.specialMilk) this.requestedMilkAlternative = true;
       else if (speech.milk !== null) this.requestedMilkAlternative = false;
@@ -344,9 +357,8 @@
       this.requestedMilkAlternative = false;
       if (this.order.family === 'the' && speech.sugar === null && !speech.sugarRequested && !speech.unclearSugar && sugar !== null) {
         this.order.sugar = sugar;
-        const label = type === 'nepita' ? 'vert à la népita' : 'noir au myrte';
-        this.say(`Va bè ! Un thé ${label} ${quantities[sugar]} !`);
-      } else this.say('Aò, on change de programme !');
+      }
+      this.say('Aò, on change de programme !');
       this.select(type, speech);
     }
 
@@ -359,6 +371,11 @@
     }
 
     confirm() {
+      const { family, type, sugar, milk } = this.order;
+      if (!type || !validSugar(sugar) || (takesMilk(type) && milk === null)) {
+        this.go(!type ? family || 'approche' : takesMilk(type) && milk === null ? 'lait' : 'sucre');
+        return this.ask();
+      }
       if (this.cart) {
         const completed = this.snapshot('confirmation');
         completed.pending = null;
@@ -413,7 +430,9 @@
     error() {
       this.errors++;
       const clarifications = {
-        approche: 'Aò, articule un peu, non !',
+        approche: questions.approche,
+        confirmation: 'Dis oui pour confirmer, modifier pour corriger, ou annule pour arrêter.',
+        paiement: questions.paiement,
         the: 'Je t’ai pas compris, thé noir ou thé vert ?',
         cafe: 'Je t’ai pas compris, court, long ou cappuccino ?'
       };
@@ -459,7 +478,7 @@
       if (this.mode !== 'preparation' || !this.paid) return;
       this.go('remerciement');
       this.say(readyLine);
-      if (this.cart && this.servedCount === 0) this.say('Récupère la première tasse.');
+      this.say('Dis « je prends ma tasse » pour la récupérer.');
       this.event('ready');
     }
 
@@ -479,6 +498,7 @@
         this.go('gobelet');
         this.ask();
       }
+      else this.ask();
       this.event('retrait');
     }
 
@@ -535,18 +555,14 @@
       const { text } = speech;
       if (speech.repeat || speech.price) {
         this.announcePrice();
-      } else if (/\b(especes|monnaie|liquide)\b/.test(text)) {
-        this.say('Aò, je n’accepte que le sans contact.');
-      } else if (/\b(j ai (?:deja )?paye|paiement en cours|paiement inconnu)\b/.test(text)) {
-        this.say('Je vérifie le terminal. Ta parole ne déclenche pas le paiement.');
-      } else if (/\b(telephone|portable|montre connectee)\b/.test(text)) {
-        this.say('Oui, si ton paiement sans contact est activé.');
-      } else if (speech.change || family || speech.sugar !== null || speech.milk !== null) {
+      } else if (/\b(especes|monnaie|liquide|telephone|portable|montre|paye|paiement|payement|carte|payer)\b/.test(text)) {
+        this.ask();
+      } else if (speech.change || family || speech.intensity || speech.sugar !== null || speech.milk !== null) {
         if (this.cart) return this.basketChange(speech);
         this.go('modifier');
-        if (family || speech.sugar !== null || speech.milk !== null) this.modify(speech, family);
+        if (family || speech.intensity || speech.sugar !== null || speech.milk !== null) this.modify(speech, family);
         else this.ask();
-      } else if (/\b(payer|paye|payement|paiement|carte|sans contact)\b/.test(text)) this.ask();
+      } else if (/\bsans contact\b/.test(text)) this.ask();
       else this.error();
     }
 
@@ -556,8 +572,8 @@
     }
 
     announcePrice() {
-      if (!this.cart) this.say(`Perfettu ! Ça te fait ${this.price()} euros. Approche ta carte du lecteur sans contact.`);
-      else this.say(`Ça te fait ${this.price()} €. Approche ta carte du lecteur.`);
+      const total = `Ça te fait ${this.price()} €.`;
+      this.say(total + ' ' + questions.paiement, [total, questions.paiement]);
     }
 
     suggest(family) {
@@ -579,7 +595,7 @@
           this.propose('family', { family, speech }, `Il te faut un ${label} ? Je te sers si tu veux.`);
         }
       } else if (/\b(bonjour|salut)\b/.test(text)) this.say(greeting);
-      else if (/\b(a besoin|besoin|veux|voudrais)\b.*\bboisson\b/.test(text)) this.say(questions.approche, [chime, questions.approche]);
+      else if (/\b(a besoin|besoin|veux|voudrais)\b.*\bboisson\b/.test(text)) this.say(questions.approche);
       else if (/\b(jus|soda|biere|matcha|tisane|latte|ristretto|moka)\b/.test(text)) {
         this.say(noStock);
         this.ask();
@@ -605,7 +621,7 @@
       }
       const choice = recipe(speech.text, family);
       if (choice) this.select(choice, speech);
-      else if (speech.milk !== null || speech.sugar !== null || speech.sugarRequested) {
+      else if (speech.intensity || speech.milk !== null || speech.sugar !== null || speech.sugarRequested) {
         this.storeOptions(speech);
         this.ask();
       } else this.error();
@@ -613,6 +629,16 @@
 
     modify(speech, family) {
       const { text } = speech;
+      if (this.order.family === 'cafe' && (!family || family === 'cafe')) {
+        if (speech.intensity) {
+          this.order.intensity = speech.intensity;
+          if (!recipe(text, 'cafe') && speech.milk === null && speech.sugar === null && !speech.sugarRequested)
+            return this.confirm();
+        } else if (/\bintensite\b/.test(text)) {
+          this.go('intensite');
+          return this.ask();
+        }
+      }
       if (family && (speech.change || speech.order || recipe(text, family))) {
         const newType = recipe(text, family);
         if (family === 'the' && family === this.order.family && newType && newType !== this.order.type) {
@@ -804,11 +830,11 @@
         return;
       }
       if (!this.cart && this.order.type && /\b(?:la meme|le meme|une deuxieme identique|un deuxieme identique)\b/.test(text)) {
-        const { type, milk, sugar } = this.order;
+        const { type, milk, sugar, intensity } = this.order;
         const milkOption = speech.milk ?? milk;
         const sugarOption = speech.sugar ?? sugar;
         const drink = parse([
-          names[type],
+          names[type], speech.intensity || intensity || '',
           milkOption === null ? '' : milkOption ? 'avec du lait' : 'sans lait',
           sugarOption === null ? '' : `${sugarOption} sucres`,
           speech.specialMilk ? 'lait végétal' : ''
@@ -834,7 +860,7 @@
         return;
       }
       if (this.cart && this.mode === 'confirmation') return this.basketChange(speech);
-      if (this.mode === 'confirmation' || this.mode === 'modifier') return this.modify(speech, family);
+      if (this.mode === 'confirmation' || this.mode === 'modifier' || this.mode === 'intensite') return this.modify(speech, family);
 
       if (family && family !== this.order.family) {
         this.say('Eh bé, tu changes d’avis !');
@@ -844,6 +870,10 @@
       if (menus[this.mode]) return this.chooseRecipe(speech, this.mode);
       const newType = recipe(text, this.order.family);
       if (newType && newType !== this.order.type && (speech.change || speech.order && family)) return this.replaceType(newType, speech);
+      if (this.order.family === 'cafe' && speech.intensity && ['lait', 'sucre', 'quantite'].includes(this.mode)) {
+        this.order.intensity = speech.intensity;
+        if (speech.sugar === null && speech.milk === null && !speech.sugarRequested) return this.ask();
+      }
       if (this.mode === 'lait') return this.inMilk(speech);
       if (this.mode === 'sucre' || this.mode === 'quantite') return this.inSugar(speech);
       this.error();

@@ -32,6 +32,18 @@
               <circle cx="12" cy="12" r="3.3" />
             </svg>
           </button>
+          <button id="mic" class="round" title="Activer le micro" aria-label="Activer le micro" hidden>
+            <svg viewBox="0 0 24 24">
+              <rect x="9" y="2" width="6" height="13" rx="3" />
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6M3 3l18 18" />
+            </svg>
+          </button>
+          <button id="stop" class="round" title="Couper le micro" aria-label="Couper le micro" hidden>
+            <svg viewBox="0 0 24 24">
+              <rect x="9" y="2" width="6" height="13" rx="3" />
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6" />
+            </svg>
+          </button>
           <button id="sound" class="round" title="Couper le son" aria-label="Couper le son">
             <svg viewBox="0 0 24 24">
               <path d="M3 9h4l5-4v14l-5-4H3z" />
@@ -64,7 +76,7 @@
                   d="M3 9h14v4a7 7 0 0 1-14 0ZM17 10h2a3 3 0 0 1 0 6h-3M2 21h17M6 2c-2 2 2 2 0 4m5-4c-2 2 2 2 0 4"
                 />
               </svg>
-              <span id="approachText">Commander</span><kbd>E</kbd>
+              <span id="approachText">S’approcher</span><kbd>E</kbd>
             </button>
             <button id="trip">
               <svg viewBox="0 0 24 24">
@@ -91,59 +103,10 @@
         <h2 id="itemName"></h2>
         <p id="itemDetail"></p>
       </aside>
-      <section id="conversation" aria-label="Commande" hidden>
-        <div class="topline">
-          <span class="signal" id="detected">Présence détectée</span>
-          <button id="leave" aria-label="Reculer" title="Reculer">
-            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
-          </button>
-        </div>
+      <section id="conversation" aria-label="Commande vocale" hidden>
         <h2 id="reply" aria-live="polite"></h2>
-        <div id="receipt" hidden>
-          <div id="order"></div>
-          <strong id="total"></strong>
-        </div>
-        <div id="choices"></div>
-        <div id="progress" hidden><div></div></div>
         <div class="talk">
           <p id="heard"></p>
-          <form id="form">
-            <button
-              type="button"
-              class="round"
-              id="mic"
-              aria-label="Activer le micro"
-              title="Activer le micro"
-            >
-              <svg viewBox="0 0 24 24">
-                <rect x="9" y="2" width="6" height="13" rx="3" />
-                <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="stop"
-              class="round"
-              aria-label="Couper le micro"
-              title="Couper le micro"
-              hidden
-            >
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="m3 3 18 18M9 5a3 3 0 0 1 6 0v6m-6-2v3a3 3 0 0 0 4 2.8M5 10v2a7 7 0 0 0 11.6 5.3M19 10v2q0 .9-.3 1.8M12 19v3m-3 0h6"
-                />
-              </svg>
-            </button>
-            <input
-              id="text"
-              autocomplete="off"
-              placeholder="Écris ta commande…"
-              aria-label="Commande texte"
-            />
-            <button aria-label="Envoyer">
-              <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
-            </button>
-          </form>
           <div id="soundState">
             <span id="orb"><i></i><i></i><i></i><i></i><i></i></span><span id="status" role="status"></span>
           </div>
@@ -170,18 +133,20 @@
           Appuie sur E pour rejoindre la machine.
         </p>
         <p>
-          En face de la machine, Petru te salue. Touche une boisson sur l’écran du distributeur, écris ta
-          commande ou active le micro pour parler. Essaie « Un café long sans sucre ».
+          Face au distributeur, Petru te salue. Autorise le micro du navigateur et parle après les deux notes.
+          Dis par exemple « Un café long sans lait avec deux sucres ». Tu peux préciser « doux » ou « corsé », demander « Répète » ou dire « Annule ».
         </p>
         <p>
-          Après confirmation, touche le lecteur puis récupère ta tasse. Recule avec S ou Échap. Une commande
-          non payée sera annulée.
+          Dis « Je confirme », puis « Je paie » pour simuler le paiement. Quand la boisson est prête, dis
+          « Je prends ma tasse ». Pour deux boissons, poursuis avec « Gobelet en place ».
         </p>
-        <small
-          >Présence virtuelle, sans caméra. Paiement et service simulés. Le navigateur peut utiliser un
-          service en ligne pour reconnaître ta voix.</small
-        >
-        <label>Voix du barista<select id="voices"></select></label>
+        <p>
+          Le micro en haut de l’écran permet de couper ou de relancer l’écoute. Recule avec S, Échap
+          ou « Reculer » pour quitter le dialogue. Une commande non payée sera annulée.
+        </p>
+        <small>Présence virtuelle, sans caméra. Le micro s’arrête quand tu t’éloignes et pendant les réponses
+          de Petru. La reconnaissance vocale du navigateur peut utiliser un service en ligne.</small>
+        <label class="captions"><input type="checkbox" id="captions" /> Sous-titres de la visite</label>
         <div class="links">
           <button id="reset">Réinitialiser</button><a href="console.html">Console de démo ↗</a>
         </div>
@@ -193,6 +158,7 @@
     <script src="paroles.js"></script>
     <script src="engine.js"></script>
     <script src="ecoute.js"></script>
+    <script src="ecoute-locale.js"></script>
     <script src="audio/index.js"></script>
     <script src="voice.js"></script>
     <script>

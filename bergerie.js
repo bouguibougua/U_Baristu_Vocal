@@ -1,4 +1,4 @@
-function createBergerie(machine, arrive, depart, interact, selectDrink) {
+function createBergerie(machine, arrive, depart) {
   const T = THREE;
   const $ = (id) => document.getElementById(id);
   const canvas = $('world'),
@@ -107,7 +107,7 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
   $('approach').onclick = () => go('coffee');
   $('trip').onclick = () => go($('trip').dataset.place);
   $('cancelWalk').onclick = stopRoute;
-  $('back').onclick = $('leave').onclick = leave;
+  $('back').onclick = leave;
   function joystick(e) {
     const rect = pad.getBoundingClientRect();
     stick
@@ -129,16 +129,6 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
   }
   pad.onlostpointercapture = resetStick;
 
-  const pick = new T.Raycaster();
-  function hit(e) {
-    if (pos.z < 0.4 || pos.z > 6.56 || Math.abs(pos.x) > 3.6 || Math.hypot(pos.x, pos.z - 0.93) > 6.4)
-      return false;
-    pick.setFromCamera(
-      new T.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2),
-      camera,
-    );
-    return pick.intersectObject(model.root).length > 0;
-  }
   function look(y, p) {
     stopRoute();
     yaw = y;
@@ -170,10 +160,7 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
   };
   canvas.onpointermove = (e) => {
     if (document.pointerLockElement) return;
-    if (!drag) {
-      canvas.style.cursor = hit(e) ? 'pointer' : 'grab';
-      return;
-    }
+    if (!drag) return;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
     if (Math.hypot(dx, dy) > 4)
@@ -183,31 +170,8 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
     drag = null;
   };
   canvas.onpointerup = (e) => {
-    if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) {
-      if (hit(e)) {
-        if (!near) go('coffee');
-        else if (
-          ['veille', 'approche', 'cafe', 'the', 'chocolat', 'modifier', 'lait', 'sucre', 'quantite'].includes(
-            machine.mode,
-          )
-        ) {
-          const drink = model.selection(pick);
-          if (drink) selectDrink(drink);
-        } else if (machine.mode === 'paiement') {
-          const p = model.reader.getWorldPosition(new T.Vector3()).project(camera);
-          if (
-            Math.hypot(((p.x + 1) * innerWidth) / 2 - e.clientX, ((1 - p.y) * innerHeight) / 2 - e.clientY) <
-            Math.max(46, innerHeight * 0.09)
-          )
-            interact('accept');
-        } else if (
-          machine.mode === 'remerciement' &&
-          !machine.retrieved &&
-          pick.intersectObject(model.cup).length
-        )
-          interact('retrieve');
-      } else if (!near && e.pointerType === 'mouse') toggleMouse();
-    }
+    if (!near && drag && e.pointerType === 'mouse' && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6)
+      toggleMouse();
     drag = null;
   };
   const names = {
@@ -359,7 +323,7 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
     updatePresence();
     if (near) {
       const blend = still ? 1 : 1 - Math.exp(-dt * 6.8);
-      pos.x = lerp(pos.x, 0.16, blend);
+      pos.x = lerp(pos.x, 0, blend);
       pos.z = lerp(pos.z, 2.74, blend);
       if (zoom < 0.95 && !drag) {
         yaw += angle(-yaw) * blend;
@@ -378,17 +342,16 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
       '(max-aspect-ratio:9/10),(max-width:640px) and (orientation:portrait)',
     ).matches;
     const openFov = 2 * Math.atan(Math.max(0.594, 0.303 / a));
-    const closeH = portrait ? 6.24 : Math.max(2.97, 3.16 / a);
+    const closeH = Math.max(3.05, 1.68 / a);
     const closeFov = 2 * Math.atan(closeH / 2 / Math.max(0.92, pos.z - 0.987));
     camera.position.y = 0.045 * zoom + Math.sin(walkPhase) * bob;
     camera.rotation.x = pitch;
     camera.fov = (lerp(openFov, closeFov, zoom) * 180) / Math.PI;
-    const frameX = portrait ? 0 : Math.min(closeH * a * 0.206, 1.62);
     camera.setViewOffset(
       innerWidth,
       innerHeight,
-      (innerWidth * (frameX - pos.x) * zoom) / closeH / a,
-      innerHeight * (portrait ? 0.254 : 0.113) * zoom,
+      (innerWidth * -pos.x * zoom) / closeH / a,
+      innerHeight * (portrait ? 0.10 : 0.115) * zoom,
       innerWidth,
       innerHeight,
     );
@@ -422,7 +385,7 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
       $('tripText').textContent = outside
         ? { meadow: 'Les chèvres', plants: 'La serre', garden: 'Le jardin', spring: 'La source' }[next]
         : 'Sortir';
-      $('approachText').textContent = outside ? 'U Baristu' : 'Commander';
+      $('approachText').textContent = outside ? 'U Baristu' : 'S’approcher';
       $('sensor').hidden = outside;
     }
     let nearest = null,
@@ -461,7 +424,6 @@ function createBergerie(machine, arrive, depart, interact, selectDrink) {
       main.dataset.audio,
       machine.retrieved,
       machine.orders[machine.servedCount],
-      machine.mode === 'paiement' ? machine.price() : null,
     );
     world.update(t);
     renderer.render(scene, camera);
