@@ -122,7 +122,12 @@ paroles.js contient le vocabulaire français et corse, les variantes de
 transcription et l’interprétation du lait, du sucre et des types de boisson.
 ecoute.js filtre les échos des extraits de Petru, choisit parmi les transcriptions
 du navigateur et lui signale le vocabulaire utile quand il le permet.
-voice.js lit exclusivement les extraits locaux de Petru et le signal sonore.
+voice.js lit les extraits locaux de Petru et le signal sonore.
+bar.js génère les sons de la visite en 3D avec Web Audio, sans téléchargement.
+La cloche précède le salut. Le moulin, la vapeur, le liquide et la vaisselle
+accompagnent la préparation. Chaque morceau de sucre tombe séparément.
+Pour deux tasses, écoute à gauche puis à droite. Le bouton du son coupe
+aussi l’ambiance du bar.
 audio/index.js associe chaque réplique ou segment à un fichier MP3. Les commandes
 doubles et les changements d’intensité assemblent plusieurs extraits. En cas
 de fichier indisponible, le lecteur réessaie puis signale le défaut et affiche

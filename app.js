@@ -15,6 +15,8 @@
   });
   const demonstration = $('demonstration');
   const immersive = !!$('world');
+  const bar = immersive && window.BaristuBar ? new BaristuBar() : null;
+  let bellDelay = 0, greetingTimer;
   const directed = immersive && !!window.opener && location.origin !== 'null' && new URLSearchParams(location.search).has('regie');
   let signalPending = false;
   let view,
@@ -43,6 +45,7 @@
   }
 
   function status(label, animated = false) {
+    bar?.speech(speaking || speechInProgress);
     $('status').textContent = label;
     $('orb').classList.toggle('active', animated);
     demonstration.dataset.audio = speaking ? 'speaking' : animated ? 'listening' : 'idle';
@@ -127,8 +130,6 @@
   function stopRecognition() {
     clearTimeout(restartTimer);
     clearSpeech();
-    clearTimeout(silenceTimer);
-    silenceTimer = null;
     micReady = false;
     demonstration.dataset.listening = 'false';
     const previous = recognition;
@@ -143,13 +144,16 @@
   function waitingForAnswer() {
     if (document.hidden || speaking || speechInProgress ||
         ['veille', 'preparation', 'assistance'].includes(machine.mode)) return false;
-    if (immersive && (!visiting || document.activeElement === $('phrase') || $('help').open)) return false;
-    return active ? micReady : immersive && !directed;
+    return immersive ? visiting && !$('help').open : active;
+  }
+
+  function cancelSilence() {
+    clearTimeout(silenceTimer);
+    silenceTimer = null;
   }
 
   function armSilence() {
-    clearTimeout(silenceTimer);
-    silenceTimer = null;
+    cancelSilence();
     if (!waitingForAnswer()) return;
     silenceTimer = setTimeout(() => {
       silenceTimer = null;
@@ -158,13 +162,14 @@
       render();
       if (immersive && machine.mode === 'veille') view.leave();
       else if (!speaking) armSilence();
-    }, machine.activation && !machine.silences ? 10000 : 30000);
+    }, machine.silenceDelay);
   }
 
   function resumeRecognition(delay = 240) {
     clearTimeout(restartTimer);
+    // Les relances suivent le dialogue, indépendamment de la connexion du micro.
+    if (!silenceTimer) armSilence();
     if (!active) {
-      armSilence();
       if (!speaking) status(disabled ? 'Micro coupé' : 'Micro désactivé');
       return;
     }
@@ -190,7 +195,7 @@
     }
     active = false;
     status('Micro indisponible');
-    armSilence();
+    if (!silenceTimer) armSilence();
     const messages = {
       local: 'Écoute locale indisponible. Vérifie le chargement du site et réactive le micro.',
       network: 'Reconnaissance hors ligne. Vérifie la connexion puis réactive le micro.',
@@ -274,8 +279,7 @@
     function detectSpeech() {
       if (recognition !== r || !canListen()) return;
       clearTimeout(settleTimer);
-      clearTimeout(silenceTimer);
-      silenceTimer = null;
+      cancelSilence();
       speechInProgress = true;
       if (speaking) voice.duck(true);
       else status('Parole détectée', true);
@@ -371,7 +375,11 @@
       $('reply').classList.toggle('long', text.length > 78);
     }
     status(speakingLabel(), true);
-    voice.play(text, nextLine, audio);
+    const play = () => voice.play(text, nextLine, audio);
+    if (bellDelay) {
+      greetingTimer = setTimeout(play, bellDelay);
+      bellDelay = 0;
+    } else play();
   }
 
   let mutedReply = '';
@@ -389,12 +397,13 @@
     if (speaking) return;
     previewing = preview;
     notice('');
-    clearTimeout(silenceTimer);
-    silenceTimer = null;
+    cancelSilence();
     nextLine();
   }
 
   function interruptVoice() {
+    clearTimeout(greetingTimer);
+    bellDelay = 0;
     voice.stop();
     queue.length = 0;
     speaking = previewing = signalPending = false;
@@ -408,8 +417,7 @@
 
   function deactivate() {
     active = false;
-    clearTimeout(silenceTimer);
-    silenceTimer = null;
+    cancelSilence();
     stopRecognition();
     stopVoice();
   }
@@ -426,7 +434,11 @@
     if (machine.mode === 'assistance') stopRecognition();
     render();
     if (e.name !== 'mode') log('action', e.name);
+    if (e.name === 'ready') bar?.ready();
+    if (e.name === 'retrait') bar?.collect(machine.servedCount);
+    if (e.name === 'failure') bar?.close();
     if (e.name === 'prepare') {
+      bar?.prepare(e.orders);
       stopPreparation();
       if (!immersive) {
         $('progress').hidden = false;
@@ -471,8 +483,7 @@
 
   function enableMicrophone() {
     disabled = false;
-    clearTimeout(silenceTimer);
-    silenceTimer = null;
+    cancelSilence();
     active = true;
     signalPending = true;
     if (!speaking) notice('');
@@ -501,10 +512,16 @@
     armSilence();
   };
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopRecognition();
+    if (document.hidden) suspendListening();
+    else if (visiting) bar?.enter(false);
     resumeRecognition();
   });
-  window.addEventListener('pagehide', stopRecognition);
+  function suspendListening() {
+    bar?.close();
+    cancelSilence();
+    stopRecognition();
+  }
+  window.addEventListener('pagehide', suspendListening);
   window.addEventListener('pageshow', () => { if (active) resumeRecognition(); });
   if (!immersive) $('preview').onclick = () => (speaking ? stopVoice() : say(Baristu.greeting, true));
 
@@ -534,7 +551,7 @@
   function suggestions() {
     if (machine.pending) return ['Oui', 'Non'];
     switch (machine.mode) {
-      case 'approche': return machine.activation ? ['Aò, j’ai besoin d’une boisson !'] : ['Un café', 'Un thé', 'Un chocolat'];
+      case 'approche': return machine.activation ? ['Aò, j’ai besoin d’une boisson !'] : ['Un café', 'Un thé', 'Un chocolat', 'Qu’est-ce que tu me conseilles ?'];
       case 'cafe': return machine.order.milk === false ? ['Café court', 'Café long'] :
         ['Café court', 'Café long', 'Cappuccino', 'Qu’est-ce que tu me conseilles ?'];
       case 'the': return ['Thé vert à la népita', 'Thé noir au myrte', 'Quelle différence ?', 'Qu’est-ce que tu me conseilles ?'];
@@ -621,13 +638,15 @@
     updateSubtitles();
     $('heard').textContent = '';
     notice('');
+    if (machine.mode === 'veille' && speaking) stopVoice();
+    bellDelay = bar?.enter() || 0;
     if (machine.mode === 'veille') {
-      if (speaking) stopVoice();
       perform('presence');
     } else {
       render();
       if (machine.mode === 'remerciement' && !speaking) machine.ask();
     }
+    bellDelay = 0;
     if (!disabled) enableMicrophone();
     else status(speaking ? 'Petru parle' : 'Micro coupé · réactive-le en haut de l’écran', speaking);
   }
@@ -637,7 +656,7 @@
     $('dialogue').hidden = true;
     $('phrase').value = '';
     active = false;
-    stopRecognition();
+    suspendListening();
     if (machine.mode !== 'veille') {
       stopVoice();
       perform('leave');
@@ -650,17 +669,29 @@
   }
 
   if (immersive) {
+    // Les navigateurs autorisent le son dès le premier geste du visiteur.
+    const unlockBar = () => {
+      if (!bar || muted || bar.ctx?.state === 'running') return;
+      bar.unlock();
+    };
+    document.addEventListener('pointerdown', unlockBar, true);
+    document.addEventListener('keydown', unlockBar, true);
     $('dialogue').onsubmit = event => {
       event.preventDefault();
       respond($('phrase').value);
     };
-    $('phrase').onfocus = () => clearTimeout(silenceTimer);
-    $('phrase').onblur = armSilence;
+    // Une frappe est une interaction, un brouillon laissé ouvert ne l’est pas.
+    $('phrase').oninput = armSilence;
     $('help').onclose = armSilence;
 
     $('captions').onchange = updateSubtitles;
     $('sound').onclick = () => {
       muted = !muted;
+      if (bar) {
+        bar.muted = muted;
+        if (muted) bar.close();
+        else if (visiting) bar.enter(false);
+      }
       updateSubtitles();
       $('sound').setAttribute('aria-pressed', muted);
       const label = muted ? 'Activer le son' : 'Couper le son';
@@ -679,6 +710,7 @@
   }
 
   $('reset').onclick = () => {
+    bar?.close();
     deactivate();
     stopPreparation();
     machine.reset();

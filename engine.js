@@ -25,6 +25,8 @@
     the: 'Le vert à la népita est frais et mentholé, le noir au myrte plus intense.',
     chocolat: 'Au lait pour la douceur, blanc pour un goût plus sucré, noir pour un cacao plus intense.'
   };
+  const clarifyDrink = 'Je suis pas devin ! Café, thé ou chocolat ?';
+  const asksAdvice = /\b(?:conseil(?:le)?s?|recommandes?)\b/;
   const greeting = 'Bonghjornu ! T’attends une invitation ? Dis « Aò, j’ai besoin d’un café ! »';
   const recapStart = 'Bon, on récapitule avant que tu changes d’avis :';
   const recapEnd = 'Tu confirmes ?';
@@ -434,7 +436,7 @@
     error() {
       this.errors++;
       const clarification = {
-        approche: 'Je suis pas devin ! Café, thé ou chocolat ?',
+        approche: clarifyDrink,
         the: 'Je t’ai pas compris, thé noir ou thé vert ?',
         cafe: 'O mà, répète un peu !',
         chocolat: 'O mà, répète un peu !',
@@ -443,6 +445,16 @@
       if (this.errors === 1) this.say(clarification || 'Pardon, j’ai pas compris. Tu peux répéter ?');
       else if (this.errors === 2) this.say('Aò, articule un peu, non !');
       else this.say('Babin, même ma grand-mère articule mieux que toi.');
+    }
+
+    get firstReminder() {
+      if (this.silences || ['paiement', 'remerciement'].includes(this.mode)) return false;
+      // Après le jingle, le logigramme prévoit directement la relance à 30 s.
+      return this.activation || this.mode !== 'approche';
+    }
+
+    get silenceDelay() {
+      return this.firstReminder ? 10000 : 30000;
     }
 
     silence() {
@@ -457,8 +469,9 @@
         else this.say(this.remaining === 2 ? remindBoth : 'Aò, n’oublie pas ta tasse !');
         return;
       }
+      const first = this.firstReminder;
       this.silences++;
-      if (this.silences === 1 && this.activation) {
+      if (first) {
         this.say('Aò, ne sois pas timide, dis-moi ce qu’il te faut !');
       } else if (this.silences <= 2) {
         this.say('Babin, tu rêves ou quoi ?');
@@ -526,7 +539,7 @@
         this.go('assistance');
         this.say('Aò, désolé ! Contacte l’assistance.');
       } else if (/\b(autre|encore)\b/.test(text) || family) {
-        if (!this.retrieved) this.say(this.remaining === 2 ? remindBoth : 'Récupère d’abord ta tasse, chef !');
+        if (!this.retrieved) this.say(this.remaining === 2 ? remindBoth : 'Récupère d’abord ta tasse, frate !');
         else {
           this.reset();
           this.go('approche');
@@ -581,7 +594,10 @@
     approach(speech, family) {
       const { text } = speech;
       if (speech.menu) this.ask();
-      else if (/\b(je (?:ne )?sais pas|j hesite|peu importe|conseilles?|recommande)\b/.test(text)) this.suggest(null);
+      else if (asksAdvice.test(text)) {
+        this.pending = null;
+        this.say(clarifyDrink);
+      } else if (/\b(je (?:ne )?sais pas|j hesite|peu importe)\b/.test(text)) this.suggest(null);
       else if (family) {
         if (speech.order || text === clean(menus[family].name) || recipe(text, family) ||
             speech.milk !== null || speech.sugar !== null || speech.sugarRequested) {
@@ -611,7 +627,7 @@
         this.propose('type', 'nepita', 'Tu parles du thé vert à la népita ?');
         return;
       }
-      if (/\b(peu importe|comme tu veux|choisis|je (?:ne )?sais pas|j hesite|conseilles?)\b/.test(speech.text)) {
+      if (asksAdvice.test(speech.text) || /\b(peu importe|comme tu veux|choisis|je (?:ne )?sais pas|j hesite)\b/.test(speech.text)) {
         this.suggest(family);
         return;
       }
@@ -748,7 +764,7 @@
         return;
       }
       if (type === 'cappuccino' && /\b(?:plus|moins) de (?:mousse|lait)\b/.test(text)) {
-        this.propose('keep', null, 'Je garde la recette habituelle, chef ! Ça te va ?');
+        this.propose('keep', null, 'Je garde la recette habituelle, frate ! Ça te va ?');
         return;
       }
       if (takesMilk(type) && speech.milk !== null) this.order.milk = speech.milk;

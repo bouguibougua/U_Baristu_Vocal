@@ -50,7 +50,7 @@ function visit() {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
   approach(true);
   return { element, player, played, machine, depart, runTimer, timers,
-    start() { runTimer(0); return recognition; },
+    start(delay = 0) { runTimer(delay); return recognition; },
     speak(transcript, isFinal = true) {
       const part = Object.assign([{ transcript }], { isFinal });
       const resultIndex = results.length;
@@ -189,4 +189,85 @@ test('Sans micro, deux relances puis retour en veille', () => {
   v.runTimer(30000);
   assert.equal(v.machine.mode, 'veille');
   assert.equal(v.element('dialogue').hidden, true);
+});
+
+test('Le conseil avant le choix de la boisson laisse les trois parcours ouverts', () => {
+  const v = exercice();
+  const question = 'Qu’est-ce que tu me conseilles ?';
+  const reponse = 'Je suis pas devin ! Café, thé ou chocolat ?';
+  v.choisir(question);
+  assert.equal(v.element('reply').textContent, reponse);
+  assert.equal(v.machine.pending, null);
+  v.choisir('Un café', question);
+  assert.equal(v.element('reply').textContent, 'Je te propose un café court. Ça te va ?');
+
+  const vocal = visit();
+  vocal.start();
+  vocal.speak('que ce que tu me conseil');
+  vocal.runTimer(650);
+  assert.equal(vocal.element('reply').textContent, reponse);
+  assert.equal(vocal.machine.mode, 'approche');
+  assert.equal(vocal.machine.pending, null);
+});
+
+const relanceAccueil = 'Aò, ne sois pas timide, dis-moi ce qu’il te faut !';
+
+test('Une pause pendant le choix du café déclenche la réplique seule et garde le brouillon', () => {
+  const v = exercice();
+  v.choisir('Un café');
+  v.player.onended();
+  const champ = v.element('phrase');
+  const timer = [...v.timers].find(([, ms]) => ms === 10000)?.[0];
+  assert.ok(timer);
+  champ.value = 'Café';
+  champ.oninput();
+  assert.ok(!v.timers.has(timer));
+  v.runTimer(10000);
+  assert.equal(v.element('reply').textContent, relanceAccueil);
+  assert.equal(v.machine.mode, 'cafe');
+  assert.equal(champ.value, 'Café');
+  v.player.onended();
+  assert.ok([...v.timers.values()].includes(30000));
+});
+
+test('Le salut terminé, le délai démarre même sans autorisation du micro', () => {
+  const v = visit();
+  assert.ok(![...v.timers.values()].includes(10000));
+  v.player.onended();
+  v.runTimer(10000);
+  assert.equal(v.element('reply').textContent, relanceAccueil);
+  assert.equal(v.played.at(-1), 'audio/exercice-546eb9c1a2.mp3');
+  v.player.onended();
+  v.runTimer(30000);
+  assert.equal(v.element('reply').textContent, 'Babin, tu rêves ou quoi ?');
+  v.player.onended();
+  v.runTimer(30000);
+  assert.equal(v.machine.mode, 'veille');
+});
+
+test('Les reconnexions du micro ne décalent pas la relance d’accueil', () => {
+  const v = visit();
+  v.player.onended();
+  const timer = [...v.timers].find(([, ms]) => ms === 10000)?.[0];
+  assert.ok(timer);
+  v.start(240).onerror({ error: 'network' });
+  assert.equal(v.timers.get(timer), 10000);
+  v.runTimer(10000);
+  assert.equal(v.element('reply').textContent, relanceAccueil);
+  v.depart();
+  assert.ok(![...v.timers.values()].some(delay => [10000, 30000].includes(delay)));
+});
+
+test('Une réponse avant dix secondes annule la relance d’accueil', () => {
+  const v = visit();
+  v.start();
+  v.player.onended();
+  v.speak('Aò, j’ai besoin d’une boisson !');
+  assert.ok(![...v.timers.values()].includes(10000));
+  v.runTimer(650);
+  v.player.onended();
+  v.player.onended();
+  assert.ok(![...v.timers.values()].includes(10000));
+  v.runTimer(30000);
+  assert.equal(v.element('reply').textContent, 'Babin, tu rêves ou quoi ?');
 });
