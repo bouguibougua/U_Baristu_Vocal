@@ -11,13 +11,13 @@
     'au lait': 'chocolat au lait', blanc: 'chocolat blanc', noir: 'chocolat noir'
   };
   const intros = {
-    court: 'Un café court ! Deux gorgées et ça repart.',
-    long: 'Un café long ! On prend son temps, ici.',
-    cappuccino: 'Aò, monsieur veut de la mousse !',
+    court: 'Petit mais costaud, comme il faut ! Tu as raison, tu en as bien besoin.',
+    long: 'T’y as raison, ici on prend son temps !',
+    cappuccino: 'Mi, monsieur veut de la mousse !',
     nepita: 'La népita, ça sent le maquis !',
-    myrte: 'Le myrte ! Du caractère, comme nous.',
-    'au lait': 'Un chocolat au lait, le réconfort dans une tasse !',
-    blanc: 'Un chocolat blanc ! C’est déjà bien doux.',
+    myrte: 'Le myrte, du caractère comme nous !',
+    'au lait': 'Un classique, tu prends pas de risques !',
+    blanc: 'Aò, même ton chocolat, il a peur de prendre le soleil ?',
     noir: 'Un chocolat noir, ça a du caractère !'
   };
   const comparisons = {
@@ -25,32 +25,32 @@
     the: 'Le vert à la népita est frais et mentholé, le noir au myrte plus intense.',
     chocolat: 'Au lait pour la douceur, blanc pour un goût plus sucré, noir pour un cacao plus intense.'
   };
-  const greeting = 'Bonghjornu ! Je te sers un café, un thé ou un chocolat chaud ?';
-  const recapStart = 'Bon, on récapitule avant que tu changes d’avis.';
-  const recapEnd = 'Tu confirmes ou tu veux modifier ?';
+  const greeting = 'Bonghjornu ! T’attends une invitation ? Dis « Aò, j’ai besoin d’un café ! »';
+  const recapStart = 'Bon, on récapitule avant que tu changes d’avis :';
+  const recapEnd = 'Tu confirmes ?';
   const intensityLines = { doux: 'Intensité douce.', 'équilibré': 'Intensité équilibrée.', 'corsé': 'Intensité corsée.' };
   const noStock = 'È bè, j’ai pas ça en réserve !';
   const maxSugarLine = 'Aò, tu prépares des canistrelli ou quoi ? Trois maximum !';
-  const waitPayment = 'Pour simuler le paiement, dis « je paie » ou « annule ».';
-  const preparationLine = 'Perfettu, c’est payé ! Patience, même le maquis ne pousse pas en cinq secondes !';
+  const waitPayment = 'Tu cherches ta carte ou tu attends que je t’invite ?';
+  const preparationLine = 'Je te prépare ça !';
   const preparationWait = 'Tranquillu ! Profites-en pour admirer le paysage.';
-  const readyLine = 'Eccu ! Ta boisson est prête, attention, c’est chaud ! Régale-toi !';
+  const readyLine = 'Eccu, c’est prêt ! Attention, c’est chaud !';
   const readyPair = 'Eccu ! Tes deux boissons sont prêtes. Attention, c’est chaud !';
   const takeOne = 'Dis « je prends ma tasse » pour la récupérer.';
   const takeBoth = 'Dis « je prends mes deux tasses » pour les récupérer.';
   const remindBoth = 'Aò, n’oublie pas tes deux tasses !';
   const questions = {
-    approche: 'J’ai du café, du thé ou du chocolat chaud. Qu’est-ce qu’il te faut ?',
+    approche: 'È bè, je te sers quelque chose ? Café, thé ou chocolat chaud ?',
     cafe: 'Il te faudrait quoi comme café : court, long ou cappuccino ?',
     intensite: 'Ton café, tu le préfères doux, équilibré ou corsé ?',
     identiques: 'Tu veux les deux boissons identiques ?',
-    the: 'Tu veux un thé vert à la népita ou un thé noir au myrte ?',
-    chocolat: 'Tu veux un chocolat au lait, blanc ou noir ?',
-    lait: 'Tu le veux avec ou sans lait ?',
-    sucre: 'Tu veux du sucre ? Un, deux, trois ou pas du tout ?',
-    quantite: 'Un, deux ou trois sucres ?',
-    modifier: 'Qu’est-ce que tu veux changer ? La boisson, le lait, le sucre ou l’intensité du café ?',
-    paiement: 'Le lecteur sans contact est prêt. Dis « je paie » pour simuler le paiement.',
+    the: 'Un thé ? Mi, on prend soin de soi ! Thé vert à la népita ou thé noir au myrte ?',
+    chocolat: 'On est gourmand aujourd’hui ! Du chocolat au lait, blanc ou noir ? Fais-toi plaisir !',
+    lait: 'Avec ou sans lait ?',
+    sucre: 'Avec ou sans sucre ?',
+    quantite: 'Et combien de sucres ? Un, deux ou trois ?',
+    modifier: 'È bè ! Qu’est-ce qu’on change encore ?',
+    paiement: 'Approche ta carte du lecteur.',
     remerciement: 'Tu veux autre chose ?'
   };
   const chocolateQuestion = 'Sans sucre ajouté, ça te va ?';
@@ -66,6 +66,7 @@
 
     reset() {
       this.mode = 'veille';
+      this.activation = false;
       this.order = { family: null, type: null, milk: null, sugar: null };
       this.errors = 0;
       this.silences = 0;
@@ -93,6 +94,7 @@
 
     go(mode) {
       this.mode = mode;
+      this.activation = false;
       this.errors = 0;
       this.silences = 0;
       this.pending = null;
@@ -101,10 +103,11 @@
 
     ask() {
       if (this.pending) this.say(this.pending.question);
+      else if (this.activation) this.say(greeting);
       else if (this.basketEdit) this.say('Quelle tasse tu veux modifier, la première ou la deuxième ?');
       else if (this.mode === 'confirmation') {
         const parts = this.orders.map(item => this.itemSummary(item));
-        if (parts.length === 1 && !this.order.intensity) return this.say(`Alors, ${parts[0]}. C’est bien ça ?`);
+        if (parts.length === 1 && !this.order.intensity) return this.say(`${recapStart} ${parts[0]}. ${recapEnd}`);
         const clips = this.orders.flatMap(item => {
           const { intensity, ...recipe } = item;
           const name = this.itemSummary(recipe) + '.';
@@ -128,11 +131,12 @@
       if (this.mode !== 'veille') return;
       this.reset();
       this.go('approche');
+      this.activation = true;
       this.event('presence');
     }
 
     cancel() {
-      this.say('Bon, à prestu !');
+      this.say('Pfff, tout ça pour rien ! À prestu !');
       this.event('annulation');
       this.reset();
       this.event('mode');
@@ -193,7 +197,7 @@
         const draft = new Machine(event => { if (event.kind === 'speech') responses.push(event.text); });
         draft.startFamily(part.families[0], part);
         if (draft.mode === 'veille') {
-          for (const response of responses) if (response !== 'Bon, à prestu !') this.say(response);
+          for (const response of responses) if (response !== 'Pfff, tout ça pour rien ! À prestu !') this.say(response);
           this.cancel();
           return;
         }
@@ -339,7 +343,13 @@
         this.proposeTeaNature();
         return;
       }
+      if (type === 'cappuccino' && this.order.sugar === null && !this.requestedSugar) {
+        this.say(intros[type]);
+        this.go('lait');
+        return this.ask();
+      }
       if (takesMilk(type) && (this.order.milk === null || this.requestedMilkAlternative || speech.unclearMilk)) {
+        this.say(intros[type]);
         this.go('lait');
         if (this.requestedMilkAlternative) this.proposeMilkFree();
         else this.ask();
@@ -348,7 +358,7 @@
       if (this.order.sugar !== null) this.confirm();
       else {
         this.chocolateDefault = family === 'chocolat' && !this.requestedSugar;
-        if (this.chocolateDefault) this.say(intros[type]);
+        if (!this.requestedSugar && !takesMilk(type)) this.say(intros[type]);
         this.go(this.requestedSugar ? 'quantite' : 'sucre');
         if (speech.sugar > maxSugar) this.say(maxSugarLine);
         this.ask();
@@ -403,6 +413,7 @@
         else this.ask();
         return true;
       }
+      if (pending.kind === 'advice') this.propose('family', { family: 'cafe', speech: parse('café court') }, 'Je te propose un café court. Ça te va ?');
       if (pending.kind === 'family') this.startFamily(pending.value.family, pending.value.speech);
       if (pending.kind === 'type') this.select(pending.value);
       if (pending.kind === 'keep') {
@@ -422,18 +433,16 @@
 
     error() {
       this.errors++;
-      const clarifications = {
-        approche: questions.approche,
-        confirmation: 'Dis oui pour confirmer, modifier pour corriger, ou annule pour arrêter.',
-        paiement: questions.paiement,
+      const clarification = {
+        approche: 'Je suis pas devin ! Café, thé ou chocolat ?',
         the: 'Je t’ai pas compris, thé noir ou thé vert ?',
-        cafe: 'Je t’ai pas compris, court, long ou cappuccino ?'
-      };
-      if (this.errors > 1 && clarifications[this.mode]) this.say(clarifications[this.mode]);
-      else {
-        this.say('Pardon, j’ai pas compris. Tu peux répéter, s’il te plaît ?');
-        if (this.errors > 1) this.ask();
-      }
+        cafe: 'O mà, répète un peu !',
+        chocolat: 'O mà, répète un peu !',
+        quantite: 'Un, deux ou trois ? On n’est pas en cours de maths !'
+      }[this.mode];
+      if (this.errors === 1) this.say(clarification || 'Pardon, j’ai pas compris. Tu peux répéter ?');
+      else if (this.errors === 2) this.say('Aò, articule un peu, non !');
+      else this.say('Babin, même ma grand-mère articule mieux que toi.');
     }
 
     silence() {
@@ -449,23 +458,23 @@
         return;
       }
       this.silences++;
-      if (this.silences === 1) {
-        this.say('Aò, ne sois pas timide, dis-moi ce qu’il te faut.');
-        if (this.mode !== 'approche' || this.pending) this.ask();
-      } else if (this.silences === 2 && this.mode === 'approche' && !this.pending) {
-        this.say('Babin, tu dors debout ? Je te conseille un café pour te réveiller.');
+      if (this.silences === 1 && this.activation) {
+        this.say('Aò, ne sois pas timide, dis-moi ce qu’il te faut !');
+      } else if (this.silences <= 2) {
+        this.say('Babin, tu rêves ou quoi ?');
       } else this.returnToIdle();
     }
 
     payment(accepted) {
       if (this.mode !== 'paiement' || this.paid) return;
       if (!accepted) {
-        this.say('Aò, le paiement n’est pas passé. Tu peux réessayer.');
+        this.say('Ta carte aussi a besoin d’un café ? Réessaie !');
         return;
       }
       this.paid = true;
       this.go('preparation');
-      this.say(preparationLine);
+      this.say(preparationLine, ['Bip validation', preparationLine]);
+      this.say(preparationWait);
       this.event('prepare');
     }
 
@@ -473,14 +482,13 @@
       if (this.mode !== 'preparation' || !this.paid) return;
       this.go('remerciement');
       this.say(this.remaining === 2 ? readyPair : readyLine);
-      this.ask();
       this.event('ready');
     }
 
     failure() {
       if (this.mode !== 'preparation') return;
       this.go('assistance');
-      this.say('Aò, j’ai un souci, je n’ai pas pu te servir. Contacte l’assistance pour le paiement.');
+      this.say('Désolé, je ne peux pas te servir. Contacte l’assistance pour le remboursement.');
       this.event('failure');
     }
 
@@ -566,14 +574,14 @@
     suggest(family) {
       const chosen = family || 'cafe';
       const first = menus[chosen].first;
-      if (family) this.propose('type', first, `Je te propose ${names[first]}. Ça te va ?`);
-      else this.propose('family', { family: chosen, speech: parse(names[first]) }, 'Il te faut un café ? Je te sers si tu veux.');
+      if (family) this.propose('type', first, `Je te propose ${chosen === 'the' ? 'un thé vert à la népita' : 'un ' + names[first]}. Ça te va ?`);
+      else this.propose('advice', null, 'Tu veux que je te conseille quelque chose ?');
     }
 
     approach(speech, family) {
       const { text } = speech;
       if (speech.menu) this.ask();
-      else if (/\b(je (?:ne )?sais pas|j hesite|peu importe|conseille|recommande)\b/.test(text)) this.suggest(null);
+      else if (/\b(je (?:ne )?sais pas|j hesite|peu importe|conseilles?|recommande)\b/.test(text)) this.suggest(null);
       else if (family) {
         if (speech.order || text === clean(menus[family].name) || recipe(text, family) ||
             speech.milk !== null || speech.sugar !== null || speech.sugarRequested) {
@@ -603,7 +611,7 @@
         this.propose('type', 'nepita', 'Tu parles du thé vert à la népita ?');
         return;
       }
-      if (/\b(peu importe|comme tu veux|choisis|je (?:ne )?sais pas|j hesite|conseille)\b/.test(speech.text)) {
+      if (/\b(peu importe|comme tu veux|choisis|je (?:ne )?sais pas|j hesite|conseilles?)\b/.test(speech.text)) {
         this.suggest(family);
         return;
       }
@@ -655,7 +663,7 @@
       }
       if (/\b(?:plus|moins) de sucres?\b/.test(text) || speech.sugarRequested) {
         this.chocolateDefault = false;
-        this.go('quantite');
+        this.go('sucre');
         this.ask();
       } else if (/\bsucres?\b/.test(text)) {
         this.chocolateDefault = false;
@@ -672,9 +680,9 @@
     }
 
     chooseMilk(value) {
-      this.order.milk = value;
+      this.order.milk = this.order.type === 'cappuccino' ? null : value;
       this.requestedMilkAlternative = false;
-      if (this.order.sugar === null) this.say(value ? 'Un nuage de lait, ça marche !' : 'Nature, comme il faut !');
+      if (this.order.sugar === null) this.say(value ? 'Aò, tu veux un peu de café dans ton lait ?' : 'Nature, comme il faut !');
       this.afterMilk();
     }
 
@@ -698,6 +706,7 @@
     }
 
     chooseSugar(value) {
+      if (value > 0) this.say(['', 'Va bè, juste ce qu’il faut !', 'Mi, t’es gourmand toi !', 'O mà ! Tu veux une boisson ou un dessert ?'][value]);
       this.order.sugar = value;
       this.requestedSugar = false;
       this.confirm();
@@ -706,6 +715,11 @@
     inSugar(speech) {
       const { text } = speech;
       const { family, type } = this.order;
+      if (this.chocolateDefault && /^(avec|sans)$/.test(text)) {
+        this.chocolateDefault = false;
+        this.say(text === 'avec' ? 'Aò, tu veux un peu de café dans ton lait ?' : 'Nature, comme il faut !');
+        return this.ask();
+      }
       if (/\b(?:c est quoi|qu est ce que|explique)\b/.test(text) && /\b(nepita|myrte)\b/.test(text) && family === 'the') {
         const description = /\bnepita\b/.test(text)
           ? 'Une plante aromatique au goût mentholé, bien de chez nous. Tu le gardes ?'
@@ -738,6 +752,7 @@
         return;
       }
       if (takesMilk(type) && speech.milk !== null) this.order.milk = speech.milk;
+      if (/^plus de (3|trois)$/.test(text)) return this.say(maxSugarLine);
       if (speech.sugar > maxSugar || speech.substituteSugar || speech.unclearSugar) {
         this.chocolateDefault = false;
         this.go('quantite');
@@ -777,6 +792,13 @@
       if (speech.cancel && this.cart && /\b(premiere|premier|deuxieme|second|seconde|tasse [12]|boisson [12])\b/.test(text)) return this.basketChange(speech);
       if (speech.cancel || ((this.mode === 'veille' || this.mode === 'approche') && /^(non|nan) merci$/.test(text))) return this.cancel();
       if (this.mode === 'veille') this.presence();
+      if (this.activation && !speech.repeat) {
+        this.activation = false;
+        if (/^(?:ao )?j ai besoin d (?:une boisson|un cafe)$/.test(text)) {
+          this.say(questions.approche, ['Jingle d’accueil', questions.approche]);
+          return;
+        }
+      }
       if (speech.repeat && this.mode !== 'paiement') return this.ask();
       if (speech.menu && this.mode === 'approche') return this.ask();
       if (speech.compare && menus[this.mode]) return this.chooseRecipe(speech, this.mode);
@@ -835,6 +857,12 @@
       if (this.mode === 'paiement') return this.atPayment(speech, family);
       if (this.acceptProposal(speech)) return;
       if (this.mode === 'approche') return this.approach(speech, family);
+      if (this.mode === 'modifier' && !this.cart && this.order.family === 'the' && family === 'the' &&
+          recipe(text, family) && speech.sugar === null && !speech.sugarRequested && speech.milk === null) {
+        this.order.type = recipe(text, family);
+        this.say(`Va bè ! Un ${names[this.order.type]} ${quantities[this.order.sugar]} !`);
+        return this.confirm();
+      }
       if (this.mode === 'confirmation' && speech.yes) {
         this.go('paiement');
         this.announcePrice();

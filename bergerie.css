@@ -668,3 +668,97 @@ a {
     linear-gradient(to bottom, #110c0688, transparent 21%, transparent 73%, #100c079c 96%, #100c07bf),
     radial-gradient(ellipse at center, transparent 53%, #1d110613 83%, #13090046);
 }
+
+#dialogue {
+  position: absolute;
+  right: var(--pad);
+  top: calc(var(--pad) + 64px);
+  width: min(292px, 42%);
+  max-height: calc(100% - var(--pad) - 80px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #fff2d832;
+  border-radius: 20px;
+  background: #201d16ed;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 28px #100a0133;
+}
+main:is(.subtitles, .issue) #dialogue {
+  max-height: calc(66% - var(--pad) - 88px);
+}
+#conversation { overflow: auto; }
+#dialogue label {
+  color: var(--gold);
+  font-weight: 600;
+}
+#choices, .compose {
+  display: flex;
+  gap: 7px;
+}
+#choices {
+  flex-wrap: wrap;
+  overflow: auto;
+}
+#choices button, .compose input {
+  flex: 1 1 auto;
+  padding: 10px;
+  border: 1px solid #fff2d836;
+  border-radius: 12px;
+  background: #fff2d810;
+  font-size: 14px;
+}
+#choices button:hover, #choices button:focus-visible {
+  background: #ffda8b30;
+  border-color: var(--gold);
+}
+.compose input {
+  min-width: 0;
+  background: #100a0166;
+  color: var(--cream);
+  font: inherit;
+  user-select: text;
+  outline-color: var(--gold);
+}
+.compose input::placeholder { color: #fff2d8ab; }
+.compose button {
+  background: var(--gold);
+  color: #281d10;
+  border-radius: 12px;
+  padding: 0 14px;
+  flex: none;
+}
+@media (max-width: 640px), (max-height: 540px) {
+  #dialogue {
+    right: 12px;
+    top: 72px;
+    padding: 10px;
+    gap: 8px;
+    width: min(265px, calc(100% - 150px));
+  }
+  #dialogue label { display: none; }
+  #choices button { padding: 8px; }
+  main:is(.subtitles, .issue) #dialogue { max-height: calc(66% - 96px); }
+}
+@media (max-width: 480px) {
+  #dialogue {
+    top: auto;
+    bottom: 14px;
+    width: calc(100% - 24px);
+  }
+  main:is(.subtitles, .issue) #dialogue { bottom: calc(34% + 22px); }
+}
+#farewell {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  text-align: center;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: #201d16ed;
+  pointer-events: none;
+}

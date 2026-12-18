@@ -24,7 +24,9 @@ Chrome et le serveur local décrit plus bas.
   fois dehors, le bouton « U Baristu » permet de revenir. Si tu préfères
   marcher, arrête-toi face au distributeur. Un passage latéral ne déclenche
   pas le dialogue. La présence est virtuelle, sans webcam.
-• La machine fonctionne sans écran ni bouton. Le micro en haut de la visite
+• Face à la machine, choisis une réplique à droite ou écris ta phrase et
+  valide avec Entrée ou « Dire ». Ces deux options fonctionnent sans micro.
+• Le micro en haut de la visite
   passe au vert dès que Petru t’écoute, même quand il parle. Deux notes
   indiquent qu’il attend ta réponse si tu ne l’as pas déjà interrompu.
 • Quitte la conversation avec S, Échap ou « Reculer ». Le micro s’arrête.
@@ -42,7 +44,8 @@ COMMANDER AU MICRO
    navigateur à sa première demande. Tu peux parler dès que le micro est vert.
    Si tu gardes le silence, Petru t’interpelle au bout de dix secondes. Il
    te relance une seconde fois, puis repasse en veille sans autre réponse.
-   Avec le raccourci E ou « S’approcher », Petru te salue immédiatement.
+   Petru te salue dès que tu t’arrêtes devant lui. Réponds « Aò, j’ai besoin
+   d’une boisson ! » pour écouter le jingle et découvrir les trois choix.
    Tu peux couper sa réplique en parlant, y compris pendant le salut ou
    le récapitulatif. Le micro s’arrête si tu t’éloignes ou masques l’onglet.
    L’icône du micro dans la barre de visite coupe ou réactive l’écoute.
@@ -58,7 +61,7 @@ COMMANDER AU MICRO
    déclenche le passage d’une carte virtuelle devant le TPE sans contact.
    « Annule » arrête la commande avant paiement. « Répète » permet de
    réentendre la question.
-5. La préparation dure six secondes. Quand Petru le demande, dis « Je prends
+5. La préparation dure six secondes. Quand Petru annonce que c’est prêt, dis « Je prends
    ma tasse ». Termine avec « Merci » ou demande une autre boisson.
    Pour deux boissons, par exemple « Un café court sans sucre et un thé noir
    au myrte avec un sucre », un seul paiement couvre les deux tasses. Elles
@@ -83,7 +86,9 @@ Les répliques de Petru sont fournies en MP3 dans audio/. Elles fonctionnent san
 compte, clé API ni service de synthèse externe. Conserve le dossier audio/
 avec le site si tu le déplaces. Les modèles ne sont pas nécessaires à la lecture.
 
-La synthèse a été réalisée localement avec MLX Audio et ces deux modèles
+Les nouvelles répliques de l’exercice utilisent la voix Thomas de macOS.
+Les fichiers exercice-*.mp3 comprennent aussi le jingle et le bip de validation.
+Les enregistrements d’origine ont été réalisés avec MLX Audio et ces deux modèles
 téléchargés sur Hugging Face, à partir d’une voix fictive créée par description.
 https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit
 https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-Base-4bit

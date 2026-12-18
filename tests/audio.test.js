@@ -182,7 +182,7 @@ test('Les deux relances après le signal sont distinctes et reviennent en veille
   m.silence();
   assert.match(events[0], /ne sois pas timide/);
   m.silence();
-  assert.match(events[1], /tu dors debout/);
+  assert.match(events[1], /tu rêves ou quoi/);
   m.silence();
   assert.equal(m.mode, 'veille');
   assert.equal(events.length, 2);

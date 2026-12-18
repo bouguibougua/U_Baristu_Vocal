@@ -62,8 +62,9 @@
     if (text === 'alors') return lines.some(line => paroles.clean(line).startsWith('alors '));
     const spoken = lines.map(normalize);
     const contains = line => (' ' + line + ' ').includes(' ' + text + ' ');
+    if (/^(avec|sans|un|deux|trois|(?:ao )?j ai besoin d un cafe)$/.test(text)) return false;
     if (spoken.some(line => line === text || line.startsWith(text + ' '))) return true;
-    if (/^(?:c est (?:bien )?ca|ca marche|dis je (?:paie|paye))$/.test(text)) return spoken.some(contains);
+    if (/^(?:tu confirmes|c est (?:bien )?ca|ca marche|dis je (?:paie|paye))$/.test(text)) return spoken.some(contains);
     if (/^je (?:prends?|recupere) /.test(text) && !text.includes(' pour ')) return false;
     return text.split(' ').length >= 4 && contains(spoken.join(' '));
   }

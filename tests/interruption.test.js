@@ -11,8 +11,9 @@ function visit() {
   let player, recognition, machine, approach, depart;
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
-      textContent: '', dataset: {}, classList: { toggle() {}, add() {}, remove() {} },
-      close() {}, click() { this.onclick(); }
+      textContent: '', dataset: {}, classList: { contains() { return true; }, toggle() {}, add() {}, remove() {} },
+      replaceChildren(...children) { this.children = children; },
+      blur() {}, close() {}, click() { this.onclick(); }
     });
     return elements.get(id);
   };
@@ -23,7 +24,7 @@ function visit() {
     timer();
   };
   const sandbox = {
-    document: { getElementById: element, addEventListener() {} }, addEventListener() {},
+    document: { createElement: () => ({}), getElementById: element, addEventListener() {} }, addEventListener() {},
     setTimeout(fn, delay) { timers.set(fn, delay); return fn; },
     clearTimeout(fn) { timers.delete(fn); },
     performance, BaristuLocalRecognition: { supported: false },
@@ -81,7 +82,7 @@ test('Interruption du salut, correction pendant le récapitulatif et arrêt au d
   v.runTimer(650);
   assert.equal(v.machine.mode, 'confirmation');
   assert.equal(v.played.length, 2);
-  assert.match(v.played[1], /recap-cafe-long-sans-lait-avec-deux-sucres/);
+  assert.match(v.element('reply').textContent, /café long, sans lait, avec deux sucres. Tu confirmes/);
   v.speak('finalement avec du lait et un sucre');
   v.runTimer(650);
   assert.equal(v.machine.summary(), 'café long, avec lait, avec un sucre');
@@ -105,12 +106,15 @@ test('Une interruption supprime les questions en attente sans confirmer ni payer
   introduction();
   assert.equal(v.played.length, 3);
   assert.equal(v.machine.mode, 'confirmation');
-  v.speak('C’est bien ça ?');
+  assert.match(v.element('reply').textContent, /gourmand/);
+  v.player.onended();
+  assert.match(v.element('reply').textContent, /Tu confirmes/);
+  v.speak('Tu confirmes ?');
   assert.ok(![...v.timers.values()].includes(650));
   answer('oui');
   assert.equal(v.machine.mode, 'paiement');
   v.player.onended();
-  v.speak('Le lecteur sans contact est prêt. Dis je paie pour simuler le paiement.');
+  v.speak('Approche ta carte du lecteur.');
   assert.ok(![...v.timers.values()].includes(650));
   assert.equal(v.machine.paid, false);
   answer('je paie');
@@ -120,4 +124,69 @@ test('Une interruption supprime les questions en attente sans confirmer ni payer
   v.runTimer(6000);
   assert.equal(v.machine.mode, 'remerciement');
   assert.equal(v.element('demonstration').dataset.listening, 'false');
+});
+
+function exercice() {
+  const v = visit();
+  v.element('stop').click();
+  const choisir = (...phrases) => {
+    for (const phrase of phrases) {
+      const button = v.element('choices').children.find(b => b.textContent === phrase);
+      assert.ok(button, 'Choix absent en mode ' + v.machine.mode + ' : ' + phrase);
+      button.onclick();
+    }
+  };
+  assert.match(v.element('reply').textContent, /T’attends une invitation/);
+  choisir('Aò, j’ai besoin d’une boisson !');
+  assert.match(v.element('reply').textContent, /Café, thé ou chocolat chaud/);
+  return { ...v, choisir };
+}
+
+test('Exercice thé sans micro, conseil, correction et annulation', () => {
+  const v = exercice();
+  v.choisir('Un thé', 'Quelle différence ?', 'Qu’est-ce que tu me conseilles ?', 'Oui', 'Avec', 'Plus de 3');
+  assert.match(v.element('reply').textContent, /Trois maximum/);
+  v.choisir('2', 'Non', 'Je veux un thé noir');
+  assert.equal(v.machine.summary(), 'thé noir au myrte, avec deux sucres');
+  v.choisir('Annuler');
+  assert.equal(v.machine.mode, 'veille');
+  assert.equal(v.element('dialogue').hidden, true);
+  assert.match(v.element('farewell').textContent, /À prestu/);
+});
+
+test('Exercice chocolat avec les deux questions successives, puis changement de produit', () => {
+  const v = exercice();
+  v.choisir('Un chocolat', 'Chocolat blanc', 'Sans', 'Non, avec sucre', '3');
+  assert.equal(v.machine.summary(), 'chocolat blanc, avec trois sucres');
+  v.choisir('Non', 'Au final, je veux un café', 'Cappuccino', 'Avec', 'Sans', 'Oui', 'Je paie');
+  assert.equal(v.machine.mode, 'preparation');
+  v.runTimer(6000);
+  assert.match(v.element('reply').textContent, /Eccu, c’est prêt/);
+});
+
+test('Une phrase écrite remplace la dictée en attente et conserve les options', () => {
+  const v = visit();
+  v.start();
+  v.speak('un thé');
+  v.element('phrase').value = 'Un café court sans lait avec un sucre';
+  v.element('dialogue').onsubmit({ preventDefault() {} });
+  assert.equal(v.element('phrase').value, '');
+  assert.equal(v.machine.summary(), 'café court, sans lait, avec un sucre');
+  assert.equal(v.machine.mode, 'confirmation');
+  assert.ok(![...v.timers.values()].includes(650));
+});
+
+test('Sans micro, deux relances puis retour en veille', () => {
+  const v = visit();
+  v.element('stop').click();
+  v.player.onended();
+  v.runTimer(10000);
+  assert.match(v.element('reply').textContent, /ne sois pas timide/);
+  v.player.onended();
+  v.runTimer(30000);
+  assert.match(v.element('reply').textContent, /tu rêves ou quoi/);
+  v.player.onended();
+  v.runTimer(30000);
+  assert.equal(v.machine.mode, 'veille');
+  assert.equal(v.element('dialogue').hidden, true);
 });

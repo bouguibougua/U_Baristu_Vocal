@@ -53,7 +53,7 @@ test('Une commande partielle garde ses options et demande les seules précisions
 
 test('Les échos de Petru sont filtrés sans bloquer les réponses brèves du visiteur', () => {
   const welcome = [require('../engine.js').greeting];
-  assert.equal(isPlayback('Bonjour je te sers', welcome), true);
+  assert.equal(isPlayback('Bonghjornu t’attends une invitation', welcome), true);
   assert.equal(isPlayback('un café', welcome), false);
   const recap = ['Alors, café long, sans lait, avec deux sucres. C’est bien ça ?'];
   assert.equal(isPlayback('café long sans lait avec 2 sucres', recap), true);

@@ -103,7 +103,16 @@
         <h2 id="itemName"></h2>
         <p id="itemDetail"></p>
       </aside>
-      <section id="conversation" aria-label="Commande vocale" hidden>
+      <output id="farewell" hidden></output>
+      <form id="dialogue" aria-label="Répondre à Petru" hidden>
+        <label for="phrase">Répondre à Petru</label>
+        <div id="choices" aria-live="polite"></div>
+        <div class="compose">
+          <input id="phrase" placeholder="Écris ta réponse…" autocomplete="off" enterkeyhint="send" maxlength="500" />
+          <button type="submit">Dire</button>
+        </div>
+      </form>
+      <section id="conversation" aria-label="Conversation avec Petru" hidden>
         <h2 id="reply" aria-live="polite"></h2>
         <div class="talk">
           <p id="heard"></p>
@@ -133,11 +142,11 @@
           Appuie sur E pour rejoindre la machine.
         </p>
         <p>
-          Arrête-toi face au distributeur et autorise le micro. Dès que l’icône du micro passe au vert, tu peux interrompre Petru, même pendant son salut.
-          Dis « Un café long sans lait avec deux sucres » pour passer directement au récapitulatif. Tu peux préciser « doux » ou « corsé », demander « Répète » ou dire « Annule ».
+          Face au distributeur, choisis une réponse à droite ou écris ta phrase et appuie sur Entrée. Pour parler, autorise le micro. Dès que l’icône du micro passe au vert, tu peux interrompre Petru, même pendant son salut.
+          Commence par « Aò, j’ai besoin d’une boisson ! », puis choisis un café, un thé ou un chocolat. Tu peux préciser « doux » ou « corsé », demander « Répète » ou dire « Annule ».
         </p>
         <p>
-          Dis « Je confirme », puis « Je paie » pour simuler le paiement sans contact. Quand la boisson est prête, dis
+          Dis « Oui », puis « Je paie » pour simuler le paiement sans contact. Quand la boisson est prête, dis
           « Je prends ma tasse ». Les deux buses peuvent servir deux boissons ensemble. Dis alors « Je prends mes deux tasses ».
         </p>
         <p>
@@ -146,7 +155,7 @@
         </p>
         <small>Présence virtuelle, sans caméra. Le micro s’arrête quand tu t’éloignes ou que tu masques
           l’onglet. La reconnaissance vocale du navigateur peut utiliser un service en ligne.</small>
-        <label class="captions"><input type="checkbox" id="captions" /> Sous-titres de la visite</label>
+        <label class="captions"><input type="checkbox" id="captions" checked /> Sous-titres de la visite</label>
         <div class="links">
           <button id="reset">Réinitialiser</button><a href="console.html">Console de démo ↗</a>
         </div>

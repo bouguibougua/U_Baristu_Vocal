@@ -31,6 +31,7 @@
   let microphoneRetries = 0, localReady = false;
   let silenceTimer, restartTimer, prepTimer, settleTimer, watchdog;
   const queue = [];
+  let farewellTimer;
 
   function log(kind, text) {
     if (immersive) return;
@@ -84,6 +85,7 @@
           intensite: 'Intensité du café',
         }[mode] || mode;
     if (immersive) {
+      if (visiting && !directed) renderChoices();
       $('sensor').textContent = {
         preparation: 'Préparation en cours', remerciement: machine.remaining === 2 ? 'Deux boissons prêtes' : 'Boisson prête'
       }[mode] || 'Machine en veille';
@@ -138,23 +140,31 @@
     }
   }
 
+  function waitingForAnswer() {
+    if (document.hidden || speaking || speechInProgress ||
+        ['veille', 'preparation', 'assistance'].includes(machine.mode)) return false;
+    if (immersive && (!visiting || document.activeElement === $('phrase') || $('help').open)) return false;
+    return active ? micReady : immersive && !directed;
+  }
+
   function armSilence() {
     clearTimeout(silenceTimer);
     silenceTimer = null;
-    if (!canListen() || !micReady || speaking || speechInProgress || ['veille', 'preparation'].includes(machine.mode)) return;
+    if (!waitingForAnswer()) return;
     silenceTimer = setTimeout(() => {
       silenceTimer = null;
-      if (!canListen() || speaking || speechInProgress) return;
+      if (!waitingForAnswer()) return;
       machine.silence();
       render();
       if (immersive && machine.mode === 'veille') view.leave();
       else if (!speaking) armSilence();
-    }, machine.mode === 'paiement' ? 45000 : machine.mode === 'approche' ? 10000 : 14000);
+    }, machine.activation && !machine.silences ? 10000 : 30000);
   }
 
   function resumeRecognition(delay = 240) {
     clearTimeout(restartTimer);
     if (!active) {
+      armSilence();
       if (!speaking) status(disabled ? 'Micro coupé' : 'Micro désactivé');
       return;
     }
@@ -180,6 +190,7 @@
     }
     active = false;
     status('Micro indisponible');
+    armSilence();
     const messages = {
       local: 'Écoute locale indisponible. Vérifie le chargement du site et réactive le micro.',
       network: 'Reconnaissance hors ligne. Vérifie la connexion puis réactive le micro.',
@@ -363,11 +374,14 @@
     voice.play(text, nextLine, audio);
   }
 
+  let mutedReply = '';
   function say(text, preview = false, audio = undefined) {
     if (!preview) log('speech', text);
     signalPending = true;
     if (muted) {
-      $('reply').textContent = text;
+      $('reply').textContent = [mutedReply, text].filter(Boolean).join(' ');
+      mutedReply = $('reply').textContent;
+      queueMicrotask(() => { mutedReply = ''; });
       return;
     }
     if (previewing && !preview) stopVoice();
@@ -442,13 +456,23 @@
       return;
     }
     machine.input(value);
-    if (immersive && machine.mode === 'veille') view.leave();
+    if (immersive && machine.mode === 'veille') {
+      const farewell = $('reply').textContent;
+      view.leave();
+      if (demonstration.classList.contains('subtitles')) {
+        $('farewell').textContent = farewell;
+        $('farewell').hidden = false;
+        farewellTimer = setTimeout(() => { $('farewell').hidden = true; }, 4000);
+      }
+    }
     render();
     armSilence();
   }
 
   function enableMicrophone() {
     disabled = false;
+    clearTimeout(silenceTimer);
+    silenceTimer = null;
     active = true;
     signalPending = true;
     if (!speaking) notice('');
@@ -474,6 +498,7 @@
     stopRecognition();
     $('heard').textContent = '';
     status(speaking ? 'Petru parle' : 'Micro coupé', speaking);
+    armSilence();
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopRecognition();
@@ -506,10 +531,69 @@
     for (const id of Object.keys(controls)) $(id).onclick = () => perform(id);
   }
 
+  function suggestions() {
+    if (machine.pending) return ['Oui', 'Non'];
+    switch (machine.mode) {
+      case 'approche': return machine.activation ? ['Aò, j’ai besoin d’une boisson !'] : ['Un café', 'Un thé', 'Un chocolat'];
+      case 'cafe': return machine.order.milk === false ? ['Café court', 'Café long'] :
+        ['Café court', 'Café long', 'Cappuccino', 'Qu’est-ce que tu me conseilles ?'];
+      case 'the': return ['Thé vert à la népita', 'Thé noir au myrte', 'Quelle différence ?', 'Qu’est-ce que tu me conseilles ?'];
+      case 'chocolat': return ['Chocolat au lait', 'Chocolat blanc', 'Chocolat noir', 'Qu’est-ce que tu me conseilles ?'];
+      case 'identiques': return ['Oui', 'Non'];
+      case 'lait': return ['Avec', 'Sans'];
+      case 'sucre': return machine.order.family === 'chocolat' && !machine.chocolateDefault
+        ? ['Non, avec sucre', 'Oui, sans sucre'] : ['Avec', 'Sans'];
+      case 'quantite': return ['1', '2', '3', 'Plus de 3'];
+      case 'intensite': return ['Doux', 'Équilibré', 'Corsé'];
+      case 'confirmation': return ['Oui', 'Non', 'Annuler'];
+      case 'modifier': {
+        if (machine.basketEdit) return ['La première', 'La deuxième'];
+        const changes = ['Je veux plus de sucre', 'Je veux moins de sucre'];
+        if (machine.order.family === 'the') changes.push('Je veux un thé vert', 'Je veux un thé noir');
+        for (const [family, drink] of Object.entries({ cafe: 'café', the: 'thé', chocolat: 'chocolat' })) {
+          if (family !== machine.order.family) changes.push('Au final, je veux un ' + drink);
+        }
+        return changes;
+      }
+      case 'paiement': return ['Je paie', 'Annuler'];
+      case 'preparation': return [];
+      case 'remerciement':
+        if (machine.retrieved) return ['Merci', 'Une autre boisson'];
+        return machine.remaining === 2 ? ['Je prends mes deux tasses', 'Je prends ma tasse'] : ['Je prends ma tasse'];
+      default: return [];
+    }
+  }
+
+  function respond(value) {
+    if (!visiting || !value.trim()) return;
+    $('phrase').value = '';
+    $('phrase').blur();
+    // Une dictée encore en attente ne doit pas valider la question suivante.
+    const interrupted = speechInProgress;
+    if (interrupted) stopRecognition();
+    submit(value.trim());
+    if (interrupted && visiting) resumeRecognition();
+  }
+
+  function renderChoices() {
+    const choices = $('choices');
+    const phrases = suggestions();
+    const key = phrases.join('|');
+    if (choices.dataset.phrases === key) return;
+    choices.dataset.phrases = key;
+    choices.replaceChildren(...phrases.map(phrase => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = phrase;
+      button.onclick = () => respond(phrase);
+      return button;
+    }));
+  }
+
   function renderPrompt() {
     const prompt = $('prompt');
     const examples = {
-      approche: 'Essaie « Un café long sans lait avec deux sucres ».',
+      approche: machine.activation ? 'Dis « Aò, j’ai besoin d’une boisson ! ».' : 'Dis « Un café », « Un thé » ou « Un chocolat ».',
       veille: 'Dis « Bonjour » pour recommencer.',
       cafe: machine.order.milk === false ? 'Dis « Court » ou « Long ».' : 'Dis « Court », « Long » ou « Cappuccino ».',
       the: 'Dis « Thé vert » ou « Thé noir ».',
@@ -518,7 +602,7 @@
       sucre: 'Dis « Sans sucre » ou indique un à trois sucres.',
       intensite: 'Dis « Doux », « Équilibré » ou « Corsé ».',
       quantite: 'Dis « Un sucre », « Deux sucres » ou « Trois sucres ».',
-      confirmation: 'Dis « Je confirme », « Modifier » ou « Annule ».',
+      confirmation: 'Dis « Oui », « Non » ou « Annuler ».',
       modifier: machine.basketEdit ? 'Dis « La première » ou « La deuxième ».' : 'Essaie « Change la boisson » ou « Deux sucres ».',
       paiement: 'Dis « Je paie » ou « Annule ». Aucun débit réel.',
       preparation: 'Attends que Petru te prévienne.',
@@ -529,17 +613,17 @@
     prompt.textContent = machine.pending || machine.mode === 'identiques' ? 'Réponds « Oui » ou « Non ».' : examples[machine.mode] || '';
   }
 
-  function arrive(guided) {
+  function arrive() {
     visiting = true;
+    clearTimeout(farewellTimer);
+    $('farewell').hidden = true;
+    $('dialogue').hidden = directed;
+    updateSubtitles();
     $('heard').textContent = '';
     notice('');
     if (machine.mode === 'veille') {
       if (speaking) stopVoice();
-      if (guided) perform('presence');
-      else {
-        $('reply').textContent = '';
-        machine.presence();
-      }
+      perform('presence');
     } else {
       render();
       if (machine.mode === 'remerciement' && !speaking) machine.ask();
@@ -550,6 +634,8 @@
 
   function depart() {
     visiting = false;
+    $('dialogue').hidden = true;
+    $('phrase').value = '';
     active = false;
     stopRecognition();
     if (machine.mode !== 'veille') {
@@ -559,8 +645,19 @@
     $('mic').hidden = $('stop').hidden = true;
   }
 
+  function updateSubtitles() {
+    demonstration.classList.toggle('subtitles', muted || $('captions').checked);
+  }
+
   if (immersive) {
-    const updateSubtitles = () => demonstration.classList.toggle('subtitles', muted || $('captions').checked);
+    $('dialogue').onsubmit = event => {
+      event.preventDefault();
+      respond($('phrase').value);
+    };
+    $('phrase').onfocus = () => clearTimeout(silenceTimer);
+    $('phrase').onblur = armSilence;
+    $('help').onclose = armSilence;
+
     $('captions').onchange = updateSubtitles;
     $('sound').onclick = () => {
       muted = !muted;
